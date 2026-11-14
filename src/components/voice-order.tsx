@@ -106,7 +106,7 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
       </label>
       <Button variant="default" onClick={start} disabled={busy || !menu.length} aria-label={recording ? "Stop recording" : "Start recording"} aria-pressed={recording}
         className={cn("flex min-h-56 w-full flex-col items-center justify-center gap-3 rounded-3xl p-5 text-3xl font-black tracking-wide shadow-[0_8px_0_0_var(--foreground)] active:translate-y-1 sm:min-h-64 [&_svg]:size-24",
-          recording ? "listening-flash bg-destructive text-destructive-foreground ring-4 ring-destructive/40" : "bg-saffron text-saffron-foreground")}>
+          recording ? "listening-flash bg-destructive text-destructive-foreground ring-4 ring-destructive/40 hover:bg-destructive" : "bg-saffron text-saffron-foreground hover:bg-saffron")}>
         {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : recording ? <Square fill="currentColor" /> : <Mic />}
         {busy ? "PROCESSING…" : recording ? "LISTENING..." : "TAP TO SPEAK"}
       </Button>
