@@ -8,7 +8,7 @@ import type { Line, MenuItem } from "@/lib/parse-order";
 import { formatMoney, formatQuantity, lineAmount, UNIT_LABELS } from "@/lib/units";
 
 type State = "idle" | "starting" | "recording" | "processing" | "review";
-export function VoiceOrder({ menu, current = [], onConfirm }: { menu: MenuItem[]; current?: Line[]; onConfirm: (lines: Line[], transcript: string) => void }) {
+export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu: MenuItem[]; current?: Line[]; orderLabel?: string | undefined; onConfirm: (lines: Line[], transcript: string) => void }) {
   const recognize = useServerFn(recognizeOrder);
   const [state, setState] = useState<State>("idle");
   const [language, setLanguage] = useState("auto");
@@ -103,7 +103,7 @@ export function VoiceOrder({ menu, current = [], onConfirm }: { menu: MenuItem[]
       </div>
       {error && <p role="alert" className="w-full rounded-lg bg-destructive/10 p-3 font-bold text-destructive">{error}</p>}
       {!recording && !busy && <div className="w-full space-y-3">
-        <textarea aria-label="Order words" value={text} onChange={(e) => { setText(e.target.value); setDraft([]); setDraftReady(false); setUnclear([]); }} rows={2} placeholder={current.length ? "Order changes" : "Order words"} className="w-full resize-y rounded-lg border-2 border-foreground bg-background p-3 text-lg" />
+        <textarea aria-label="Order words" value={text} onChange={(e) => { setText(e.target.value); setDraft([]); setDraftReady(false); setUnclear([]); }} rows={2} placeholder={orderLabel ? `Changes to ${orderLabel}` : "Order words"} className="w-full resize-y rounded-lg border-2 border-foreground bg-background p-3 text-lg" />
         <Button variant="secondary" onClick={() => void interpret()} disabled={!text.trim() || !menu.length} className="h-12 w-full text-lg"><Check /> Check words</Button>
       </div>}
       {unclear.length > 0 && <ul role="alert" className="w-full space-y-1 rounded-lg bg-destructive/10 p-3 text-destructive">{unclear.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
@@ -111,7 +111,7 @@ export function VoiceOrder({ menu, current = [], onConfirm }: { menu: MenuItem[]
         {!draft.length && <p className="text-lg font-bold">Remove all items from this order?</p>}
         <ul className="divide-y divide-border">{draft.map((l) => <li key={l.item.id} className="flex justify-between gap-3 py-2 text-lg"><span>{formatQuantity(l.qty)} {UNIT_LABELS[l.item.unit ?? "unit"]} × {l.item.name}</span><span className="shrink-0 font-bold">₹{formatMoney(lineAmount(l.qty, l.item.rate))}</span></li>)}</ul>
         <p className="flex justify-between text-xl font-black"><span>TOTAL</span><span>₹{formatMoney(draft.reduce((sum, l) => sum + lineAmount(l.qty, l.item.rate), 0))}</span></p>
-        <Button disabled={unclear.length > 0} onClick={() => { onConfirm(draft, text); setDraft([]); setDraftReady(false); setText(""); setState("idle"); }} className="h-14 w-full text-xl font-bold"><Check /> {current.length ? "Confirm changes" : "Confirm order"}</Button>
+        <Button disabled={unclear.length > 0} onClick={() => { onConfirm(draft, text); setDraft([]); setDraftReady(false); setText(""); setState("idle"); }} className="h-auto min-h-14 w-full whitespace-normal text-xl font-bold"><Check /> {orderLabel ? `Update ${orderLabel}` : "Confirm order"}</Button>
       </div>}
       {state === "review" && <Button variant="ghost" onClick={start} className="h-12 text-lg"><RotateCcw /> Record again</Button>}
     </div>

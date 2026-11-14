@@ -12,3 +12,8 @@
 - [x] Add touch quantity steppers with immediate totals and QR updates.
 - [x] Interpret add, remove, reduce and set-quantity commands against the active order, with review before applying.
 - [x] Test amendments, conversions and the desktop/mobile billing flow (34 tests; English/Hindi typed amendments verified; noisy spoken amendments remain unverified).
+
+# Visible controls and same-order corrections
+- [x] Show quantity buttons without first selecting an item, including on phones.
+- [x] Keep corrections on the current order, even after removing its last item; make paid-order amendments explicit.
+- [x] Verify quantity changes, reviewed amendments, totals and QR updates (38 tests and real typed interpretation; live noisy recordings remain unverified).

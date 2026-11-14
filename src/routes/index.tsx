@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Settings, CheckCircle2, Trash2, Plus, Minus, X, RotateCcw } from "lucide-react";
 import { type Line, type MenuItem } from "@/lib/parse-order";
 import { VoiceOrder } from "@/components/voice-order";
+import { nextOrderNumber } from "@/lib/order-session";
 import { Button } from "@/components/ui/button";
 import { UNITS, UNIT_LABELS, compatibleUnits, convertQuantity, formatQuantity, formatMoney, lineAmount, quantityStep, steppedQuantity, type Unit } from "@/lib/units";
 
@@ -35,6 +36,7 @@ function App() {
   const [lines, setLines] = useState<Line[]>([]);
   const [orderNo, setOrderNo] = useState(0);
   const [paid, setPaid] = useState(false);
+  const [active, setActive] = useState(false);
 
   const total = lines.reduce((s, l) => s + lineAmount(l.qty, l.item.rate), 0);
 
@@ -47,7 +49,13 @@ function App() {
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }
 
-  function newOrder() { setLines([]); setTranscript(""); setPaid(false); }
+  function newOrder() { setLines([]); setTranscript(""); setPaid(false); setActive(false); }
+
+  function applyOrder(parsed: Line[], text: string) {
+    setOrderNo((n) => nextOrderNumber(n, active, parsed.length > 0));
+    if (parsed.length) setActive(true);
+    setLines(parsed); setTranscript(text);
+  }
 
   const upi = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(VENDOR)}&am=${total.toFixed(2)}&cu=INR&tn=${encodeURIComponent("Order " + orderNo)}`;
 
@@ -63,30 +71,26 @@ function App() {
       <main className="mx-auto max-w-5xl p-4 md:p-6">
         {view === "menu" ? <MenuEditor menu={menu} setMenu={setMenu} /> : (
           <div className="grid gap-6 md:grid-cols-2">
-            <section className="space-y-5">
-              <VoiceOrder key={JSON.stringify([lines, paid, orderNo])} menu={[...menu.filter((m) => !lines.some((l) => l.item.id === m.id)), ...lines.map((l) => l.item)]} current={paid ? [] : lines} onConfirm={(parsed, text) => {
-                if ((!lines.length || paid) && parsed.length) setOrderNo((n) => n + 1);
-                setLines(parsed); setTranscript(text); setPaid(false);
-              }} />
-              <QuickAdd menu={menu} onAdd={(item, qty) => {
-                if (!lines.length || paid) { setOrderNo((n) => n + 1); setPaid(false); }
-                setLines((ls) => {
-                  const base = paid ? [] : ls;
-                  const ex = base.find((l) => l.item.id === item.id);
-                  return ex ? base.map((l) => l === ex ? { ...l, qty: l.qty + qty } : l) : [...base, { item, qty }];
-                });
-              }} />
+            <section className={`space-y-5 ${active ? "order-2 md:order-1" : ""}`}>
+              {!paid && <>
+                {active && <h2 className="text-2xl font-black">Amend Order #{orderNo}</h2>}
+                <VoiceOrder key={JSON.stringify([lines, paid, orderNo, active])} menu={[...menu.filter((m) => !lines.some((l) => l.item.id === m.id)), ...lines.map((l) => l.item)]} current={lines} orderLabel={active ? `Order #${orderNo}` : undefined} onConfirm={applyOrder} />
+                <QuickAdd menu={menu} onAdd={(item, qty) => {
+                  const ex = lines.find((l) => l.item.id === item.id);
+                  applyOrder(ex ? lines.map((l) => l === ex ? { ...l, qty: l.qty + qty } : l) : [...lines, { item, qty }], transcript);
+                }} />
+              </>}
             </section>
 
-            <section className="rounded-3xl border-4 border-foreground bg-card p-5">
+            <section className={`rounded-3xl border-4 border-foreground bg-card p-5 ${active ? "order-1 md:order-2" : ""}`}>
+              {active && <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-3xl font-black">Order #{orderNo}</h2>
+                <Button variant="secondary" onClick={newOrder} className="h-12 font-bold"><RotateCcw /> New order</Button>
+              </div>}
               {!lines.length ? (
-                <div className="flex h-full min-h-64 items-center justify-center text-center text-xl text-muted-foreground">No active order.<br />Speak to start one.</div>
+                <div className="flex min-h-64 items-center justify-center text-center text-xl text-muted-foreground">{active ? `Order #${orderNo} is empty.` : "No active order."}</div>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-3xl font-black">Order #{orderNo}</h2>
-                    <Button variant="secondary" onClick={newOrder} className="flex items-center gap-1 rounded-lg bg-muted text-foreground px-3 py-2 font-bold"><RotateCcw className="size-5" /> New</Button>
-                  </div>
                   <ul className="divide-y-2 divide-border">
                     {lines.map((l) => (
                       <li key={l.item.id} className="space-y-2 py-3">
@@ -112,6 +116,7 @@ function App() {
                       <CheckCircle2 className="size-28" strokeWidth={2.5} />
                       <p className="text-4xl font-black">PAID</p>
                       <p className="text-lg">Order #{orderNo} · ₹{formatMoney(total)}</p>
+                      <Button variant="secondary" onClick={() => setPaid(false)} className="h-12 text-lg font-bold"><RotateCcw /> Amend order #{orderNo}</Button>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-4">
@@ -147,11 +152,11 @@ function QuantityControl({ item, qty, onChange, disabled = false }: { item: Menu
   return (
     <div className="min-w-0 flex-1">
       <div className="grid grid-cols-[3rem_minmax(0,1fr)_3rem] gap-2">
-        <Button variant="secondary" size="icon" className="size-12 border-2 border-foreground" aria-label={`Decrease ${item.name}`} title={`Decrease by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`} disabled={disabled || steppedQuantity(displayQty, activeUnit, -1) <= 0} onClick={() => step(-1)}><Minus /></Button>
+        <Button variant="secondary" size="icon" className="size-12 border-2 border-foreground [&_svg]:size-7" aria-label={`Decrease ${item.name}`} title={`Decrease by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`} disabled={disabled || steppedQuantity(displayQty, activeUnit, -1) <= 0} onClick={() => step(-1)}><Minus strokeWidth={3} /></Button>
         <input type="number" min="0.000001" step="any" inputMode="decimal" aria-label={`Quantity for ${item.name}`} disabled={disabled} value={draft ?? displayed}
           onChange={(e) => { const value = e.target.value; setDraft(value); const n = Number(value); if (n > 0 && Number.isFinite(n)) onChange(convertQuantity(n, activeUnit, pricingUnit)); }}
            onBlur={() => setDraft(null)} aria-invalid={invalid} className="h-12 w-full min-w-0 rounded-lg border-2 border-foreground bg-background px-2 text-center text-xl tabular-nums disabled:opacity-60" />
-        <Button variant="secondary" size="icon" className="size-12 border-2 border-foreground" aria-label={`Increase ${item.name}`} title={`Increase by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`} disabled={disabled} onClick={() => step(1)}><Plus /></Button>
+        <Button variant="secondary" size="icon" className="size-12 border-2 border-foreground [&_svg]:size-7" aria-label={`Increase ${item.name}`} title={`Increase by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`} disabled={disabled} onClick={() => step(1)}><Plus strokeWidth={3} /></Button>
         <select aria-label={`Quantity unit for ${item.name}`} disabled={disabled} value={activeUnit} onChange={(e) => { setUnit(e.target.value as Unit); setDraft(null); }} className="col-span-3 h-12 w-full rounded-lg border-2 border-foreground bg-background px-2 text-lg disabled:opacity-60">
           {compatibleUnits(pricingUnit).map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
         </select>
@@ -162,27 +167,21 @@ function QuantityControl({ item, qty, onChange, disabled = false }: { item: Menu
 }
 
 function QuickAdd({ menu, onAdd }: { menu: MenuItem[]; onAdd: (m: MenuItem, qty: number) => void }) {
-  const [selectedId, setSelectedId] = useState("");
+  return <div className="space-y-3"><h2 className="text-xl font-black">Add items</h2>
+    {menu.map((item) => <QuickAddItem key={item.id} item={item} onAdd={onAdd} />)}
+  </div>;
+}
+
+function QuickAddItem({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem, qty: number) => void }) {
   const [qty, setQty] = useState(1);
-  const selected = menu.find((m) => m.id === selectedId);
   return (
-    <div className="space-y-3">
-      <p className="font-bold text-muted-foreground">Items</p>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {menu.map((m) => (
-          <Button key={m.id} onClick={() => { setSelectedId(m.id); setQty(1); }} variant="secondary" className={`h-auto min-h-24 flex-col items-start whitespace-normal rounded-2xl border-4 p-3 text-left active:scale-95 ${selectedId === m.id ? "border-primary" : "border-foreground"}`}>
-            <span className="break-words text-lg font-black">{m.name}</span><span>₹{formatMoney(m.rate)} / {UNIT_LABELS[m.unit ?? "unit"]}</span>
-          </Button>
-        ))}
-      </div>
-      {selected && <div className="space-y-3 border-t-2 border-border pt-3">
-        <p className="text-xl font-bold">{selected.name}</p>
+    <div className="space-y-3 border-t-2 border-border py-3">
+        <p className="text-xl font-bold">{item.name} <span className="text-base text-muted-foreground">₹{formatMoney(item.rate)} / {UNIT_LABELS[item.unit ?? "unit"]}</span></p>
         <div className="flex flex-wrap items-start gap-2">
-          <QuantityControl key={selected.id + (selected.unit ?? "unit")} item={selected} qty={qty} onChange={setQty} />
-          <Button onClick={() => onAdd(selected, qty)} className="h-12 px-5 text-lg font-bold"><Plus /> Add</Button>
+          <QuantityControl item={item} qty={qty} onChange={setQty} />
+          <Button aria-label={`Add ${item.name}`} onClick={() => onAdd(item, qty)} className="h-12 px-4 text-lg font-bold"><Plus /> Add</Button>
         </div>
-        <p className="font-bold">₹{formatMoney(lineAmount(qty, selected.rate))}</p>
-      </div>}
+        <p className="font-bold">₹{formatMoney(lineAmount(qty, item.rate))}</p>
     </div>
   );
 }
