@@ -350,7 +350,7 @@ function QuickAddKey({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem, qty
     <Button
       aria-label={`Add ${item.name}`}
       onClick={() => onAdd(item, 1)}
-      className="flex h-auto min-h-32 w-full flex-col items-start justify-between gap-1 rounded-2xl bg-card p-4 text-left whitespace-normal shadow-[0_6px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none [&_svg]:size-8"
+      className="flex h-auto min-h-32 w-full flex-col items-start justify-between gap-1 rounded-2xl bg-card text-foreground p-4 text-left whitespace-normal shadow-[0_6px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none [&_svg]:size-8"
     >
       <span className="flex w-full items-start justify-between gap-1 text-xl font-black leading-tight">
         <span className="min-w-0 break-words">{item.name}</span>
