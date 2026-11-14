@@ -373,9 +373,9 @@ function QuickAddItem({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem, qt
   const [qty, setQty] = useState(1);
   return (
     <div className="space-y-3 border-t-2 border-border py-3">
-      <p className="text-xl font-bold">
+      <p className="text-xl font-black">
         {item.name}{" "}
-        <span className="text-base text-muted-foreground">
+        <span className="text-lg font-black text-foreground">
           ₹{formatMoney(item.rate)} / {UNIT_LABELS[item.unit ?? "unit"]}
         </span>
       </p>
@@ -384,12 +384,12 @@ function QuickAddItem({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem, qt
         <Button
           aria-label={`Add ${item.name}`}
           onClick={() => onAdd(item, qty)}
-          className="h-12 px-4 text-lg font-bold"
+          className="h-16 px-4 text-lg font-black"
         >
           <Plus /> Add
         </Button>
       </div>
-      <p className="font-bold">₹{formatMoney(lineAmount(qty, item.rate))}</p>
+      <p className="text-xl font-black tabular-nums">₹{formatMoney(lineAmount(qty, item.rate))}</p>
     </div>
   );
 }
@@ -400,7 +400,7 @@ function UnitSelect({ value, onChange, label }: { value: Unit; onChange: (unit: 
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value as Unit)}
-      className="h-12 max-w-full rounded-lg border-2 border-foreground bg-background px-3 text-lg"
+      className="h-16 max-w-full rounded-lg border-2 border-foreground bg-background px-3 text-lg font-bold"
     >
       {UNITS.map((u) => (
         <option key={u} value={u}>
@@ -444,7 +444,7 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Tomato"
-            className="mt-1 h-12 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl"
+            className="mt-1 h-16 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl font-bold"
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
@@ -459,7 +459,7 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
               onChange={(e) => setRate(e.target.value)}
               placeholder="₹"
               inputMode="decimal"
-              className="mt-1 h-12 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl"
+              className="mt-1 h-16 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl font-black tabular-nums"
             />
           </label>
           <label className="flex min-w-0 flex-col gap-1 font-bold">
@@ -472,7 +472,7 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
             {error}
           </p>
         )}
-        <Button type="submit" className="h-12 w-full text-lg font-bold">
+        <Button type="submit" className="h-16 w-full text-lg font-black">
           <Plus /> Add item
         </Button>
       </form>
@@ -480,7 +480,7 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
         {menu.map((m) => (
           <li key={m.id} className="space-y-2 py-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="min-w-0 break-words text-xl font-bold">{m.name}</span>
+              <span className="min-w-0 break-words text-xl font-black">{m.name}</span>
               <Button
                 variant="ghost"
                 size="icon"
@@ -491,7 +491,7 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
               </Button>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xl font-bold">₹</span>
+              <span className="text-xl font-black">₹</span>
               <input
                 type="number"
                 min="0.01"
@@ -505,7 +505,7 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
                     setMenu((items) => items.map((item) => (item.id === m.id ? { ...item, rate } : item)));
                   else e.target.value = String(m.rate);
                 }}
-                className="h-12 w-24 min-w-0 flex-1 rounded-lg border-2 border-foreground bg-background px-3 text-xl"
+                className="h-16 w-24 min-w-0 flex-1 rounded-lg border-2 border-foreground bg-background px-3 text-xl font-black tabular-nums"
               />
               <span className="font-bold">per</span>
               <UnitSelect
