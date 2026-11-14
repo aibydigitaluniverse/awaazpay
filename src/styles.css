@@ -96,7 +96,35 @@
   color-scheme: light;
 }
 
+/* Recording state: keep the fill solid and flash a halo, so the button stays readable outdoors. */
+@utility listening-flash {
+  animation: listening-flash 1.1s ease-in-out infinite;
+}
+
+@keyframes listening-flash {
+  0%,
+  100% {
+    box-shadow:
+      0 8px 0 0 var(--foreground),
+      0 0 0 0 color-mix(in oklab, var(--destructive) 55%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 8px 0 0 var(--foreground),
+      0 0 0 16px color-mix(in oklab, var(--destructive) 22%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listening-flash {
+    animation: none;
+  }
+}
+
 @layer base {
+  * {
+    border-color: var(--color-border);
+  }
 
   html {
     color-scheme: light;
