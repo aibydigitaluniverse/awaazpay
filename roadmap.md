@@ -27,3 +27,8 @@
 - [x] Show quantity buttons without first selecting an item, including on phones.
 - [x] Keep corrections on the current order, even after removing its last item; make paid-order amendments explicit.
 - [x] Verify quantity changes, reviewed amendments, totals and QR updates (38 tests and real typed interpretation; live noisy recordings remain unverified).
+
+# Outdoor vendor interface
+- [ ] Use permanent high-contrast light styling, Poppins and a deep-teal header.
+- [ ] Give every button a 64px minimum height and thick black tactile border.
+- [ ] Strengthen item names, quantities and prices, then verify phone, desktop, menu and settings views.
