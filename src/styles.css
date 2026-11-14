@@ -42,6 +42,8 @@
   --color-chart-5: var(--chart-5);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-saffron: var(--saffron);
+  --color-saffron-foreground: var(--saffron-foreground);
   --font-sans: "Poppins", system-ui, sans-serif;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -71,6 +73,8 @@
   --accent-foreground: oklch(0 0 0);
   --success: oklch(0.48 0.14 150);
   --success-foreground: oklch(0.99 0 0);
+  --saffron: oklch(0.705 0.213 47.6);
+  --saffron-foreground: oklch(0 0 0);
   --destructive: oklch(0.5 0.22 27.325);
   --destructive-foreground: oklch(0.99 0 0);
   --border: oklch(0.72 0.015 247.839);
@@ -90,6 +94,31 @@
   --sidebar-border: oklch(0.72 0.015 247.839);
   --sidebar-ring: oklch(0.38 0.075 210);
   color-scheme: light;
+}
+
+/* Recording state: keep the fill solid and flash a halo, so the button stays readable outdoors. */
+@utility listening-flash {
+  animation: listening-flash 1.1s ease-in-out infinite;
+}
+
+@keyframes listening-flash {
+  0%,
+  100% {
+    box-shadow:
+      0 8px 0 0 var(--foreground),
+      0 0 0 0 color-mix(in oklab, var(--destructive) 55%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 8px 0 0 var(--foreground),
+      0 0 0 16px color-mix(in oklab, var(--destructive) 22%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listening-flash {
+    animation: none;
+  }
 }
 
 @layer base {
