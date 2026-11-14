@@ -42,3 +42,8 @@
 - [x] Enlarge the total and show a 250px QR with a white surface and thick black border.
 - [x] Flash green once on simulated payment and replace the bill with a full-height paid panel.
 - [x] Verify payment, reopening, new orders and phone/desktop layouts (6 tests passed; 250px QR, 60px totals, green flash and same-order reopening checked at 1280px, 390px and 320px without overflow).
+
+# Manual controls and slow-network feedback
+- [x] Keep 64px quantity buttons, use green for add and red for subtract, and pad each bill item by 16px.
+- [x] Show a centered, giant pulsing spinner during audio transcription and order interpretation.
+- [ ] Verify touch adjustments and delayed audio processing on phone and desktop.
