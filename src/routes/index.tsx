@@ -373,8 +373,8 @@ function QuickAddItem({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem, qt
   const [qty, setQty] = useState(1);
   return (
     <div className="space-y-3 border-t-2 border-border py-3">
-      <p className="text-xl font-black">
-        {item.name}{" "}
+      <p className="flex flex-wrap items-baseline gap-x-2 text-xl font-black">
+        <span>{item.name}</span>
         <span className="text-lg font-black text-foreground">
           ₹{formatMoney(item.rate)} / {UNIT_LABELS[item.unit ?? "unit"]}
         </span>
