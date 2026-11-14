@@ -133,7 +133,7 @@ function App() {
           <MenuEditor menu={menu} setMenu={setMenu} />
         ) : (
           <div className="grid gap-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <section className={`space-y-5 ${active ? "order-2 md:order-1" : ""}`}>
+            <section className={`min-w-0 space-y-5 ${active ? "order-2 md:order-1" : ""}`}>
               {!paid && (
                 <>
                   {active && <h2 className="text-2xl font-black">Amend Order #{orderNo}</h2>}
