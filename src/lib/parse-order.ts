@@ -12,7 +12,7 @@ export function parseOrder(text: string, menu: MenuItem[]): Line[] {
   const totals = new Map<string, Line>();
   let pending: number | null = null;
   for (let i = 0; i < words.length; i++) {
-    const w = words[i];
+    const w = words[i]!;
     if (/^\d+$/.test(w)) { pending = parseInt(w, 10); continue; }
     if (w in NUM && !menu.some((m) => m.name.toLowerCase() === w)) { pending = NUM[w]; continue; }
     const item = menu.find((m) => {

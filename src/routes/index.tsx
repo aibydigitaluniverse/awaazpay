@@ -47,7 +47,7 @@ function App() {
     let got = false;
     rec.onresult = (e: any) => {
       got = true;
-      const text = e.results[0][0].transcript as string;
+      const text = String(e.results[0][0].transcript);
       setTranscript(text);
       const parsed = parseOrder(text, menu);
       if (!parsed.length) { setError("Didn't catch that, tap to try again"); return; }
