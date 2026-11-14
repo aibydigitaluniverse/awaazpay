@@ -116,15 +116,15 @@ function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="flex items-center justify-between bg-primary px-5 py-4 text-primary-foreground">
-        <h1 className="text-3xl font-black">
+      <header className="flex items-center justify-between border-b-4 border-foreground bg-primary px-4 py-4 text-primary-foreground sm:px-5">
+        <h1 className="text-2xl font-black sm:text-3xl">
           Boli<span className="text-accent">Bill</span>
         </h1>
         <div className="flex items-center gap-2">
         <UpiSettings upiId={upiId} onSave={setUpiId} />
         <Button
           onClick={() => setView(view === "pos" ? "menu" : "pos")}
-          className="flex h-auto items-center gap-2 rounded-xl bg-primary-foreground/15 px-4 py-3 text-lg font-bold"
+          className="flex h-16 items-center gap-2 rounded-xl bg-primary-foreground/15 px-3 py-3 text-lg font-black sm:px-4"
         >
           {view === "pos" ? (
             <>
@@ -175,7 +175,7 @@ function App() {
               {active && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-3xl font-black">Order #{orderNo}</h2>
-                  <Button variant="secondary" onClick={newOrder} className="h-12 font-bold">
+                  <Button variant="secondary" onClick={newOrder} className="h-16 text-lg font-black">
                     <RotateCcw /> New order
                   </Button>
                 </div>
@@ -195,10 +195,10 @@ function App() {
                     {lines.map((l) => (
                       <li key={l.item.id} className="space-y-2 py-3">
                         <div className="flex items-start justify-between gap-3 text-xl">
-                          <span className="min-w-0 break-words font-bold">{l.item.name}</span>
-                          <span className="shrink-0 tabular-nums">₹{formatMoney(lineAmount(l.qty, l.item.rate))}</span>
+                          <span className="min-w-0 break-words font-black">{l.item.name}</span>
+                          <span className="shrink-0 text-2xl font-black tabular-nums">₹{formatMoney(lineAmount(l.qty, l.item.rate))}</span>
                         </div>
-                        <p className="text-muted-foreground">
+                        <p className="font-bold text-muted-foreground">
                           ₹{formatMoney(l.item.rate)} / {UNIT_LABELS[l.item.unit ?? "unit"]}
                         </p>
                         <div className="flex items-center gap-2">
@@ -232,10 +232,10 @@ function App() {
                     <div className="flex flex-col items-center gap-2 rounded-2xl bg-success p-6 text-success-foreground">
                       <CheckCircle2 className="size-28" strokeWidth={2.5} />
                       <p className="text-4xl font-black">PAID</p>
-                      <p className="text-lg">
+                      <p className="text-xl font-black tabular-nums">
                         Order #{orderNo} · ₹{formatMoney(total)}
                       </p>
-                      <Button variant="secondary" onClick={() => setPaid(false)} className="h-12 text-lg font-bold">
+                      <Button variant="secondary" onClick={() => setPaid(false)} className="h-16 text-lg font-black">
                         <RotateCcw /> Amend order #{orderNo}
                       </Button>
                     </div>
@@ -245,8 +245,8 @@ function App() {
                         <div className="rounded-2xl bg-card p-4" aria-label="UPI payment QR code">
                           <QRCodeSVG value={upi} size={220} level="M" />
                         </div>
-                        <p className="text-center text-sm text-muted-foreground">
-                          Scan to pay ₹{formatMoney(total)} via any UPI app
+                        <p className="text-center text-base font-bold text-muted-foreground">
+                          Scan to pay <span className="font-black text-foreground">₹{formatMoney(total)}</span> via any UPI app
                         </p>
                       </>}
                       <Button
@@ -291,11 +291,11 @@ function QuantityControl({
   };
   return (
     <div className="min-w-0 flex-1">
-      <div className="grid grid-cols-[3rem_minmax(0,1fr)_3rem] gap-2">
+      <div className="grid grid-cols-[4rem_minmax(0,1fr)_4rem] gap-2">
         <Button
           variant="secondary"
           size="icon"
-          className="size-12 border-2 border-foreground [&_svg]:size-7"
+          className="size-16 border-4 border-foreground [&_svg]:size-8"
           aria-label={`Decrease ${item.name}`}
           title={`Decrease by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`}
           disabled={disabled || steppedQuantity(displayQty, activeUnit, -1) <= 0}
@@ -319,12 +319,12 @@ function QuantityControl({
           }}
           onBlur={() => setDraft(null)}
           aria-invalid={invalid}
-          className="h-12 w-full min-w-0 rounded-lg border-2 border-foreground bg-background px-2 text-center text-xl tabular-nums disabled:opacity-60"
+          className="h-16 w-full min-w-0 rounded-lg border-2 border-foreground bg-background px-2 text-center text-xl font-black tabular-nums disabled:opacity-60"
         />
         <Button
           variant="secondary"
           size="icon"
-          className="size-12 border-2 border-foreground [&_svg]:size-7"
+          className="size-16 border-4 border-foreground [&_svg]:size-8"
           aria-label={`Increase ${item.name}`}
           title={`Increase by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`}
           disabled={disabled}
@@ -340,7 +340,7 @@ function QuantityControl({
             setUnit(e.target.value as Unit);
             setDraft(null);
           }}
-          className="col-span-3 h-12 w-full rounded-lg border-2 border-foreground bg-background px-2 text-lg disabled:opacity-60"
+          className="col-span-3 h-16 w-full rounded-lg border-2 border-foreground bg-background px-2 text-lg font-bold disabled:opacity-60"
         >
           {compatibleUnits(pricingUnit).map((u) => (
             <option key={u} value={u}>
