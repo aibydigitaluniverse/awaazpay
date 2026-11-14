@@ -3,13 +3,15 @@ import { useServerFn } from "@tanstack/react-start";
 import { Mic, Square, LoaderCircle, Check, RotateCcw } from "lucide-react";
 import { Button } from "./ui/button";
 import { recognizeOrder } from "@/lib/voice-order.functions";
+import { transcribeSarvam } from "@/lib/sarvam.functions";
 import { LANGUAGES } from "@/lib/voice-order";
 import type { Line, MenuItem } from "@/lib/parse-order";
 import { formatMoney, formatQuantity, lineAmount, UNIT_LABELS } from "@/lib/units";
 
-type State = "idle" | "starting" | "recording" | "processing" | "review";
+type State = "idle" | "starting" | "recording" | "transcribing" | "processing" | "review";
 export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu: MenuItem[]; current?: Line[]; orderLabel?: string | undefined; onConfirm: (lines: Line[], transcript: string) => void }) {
   const recognize = useServerFn(recognizeOrder);
+  const transcribe = useServerFn(transcribeSarvam);
   const [state, setState] = useState<State>("idle");
   const [language, setLanguage] = useState("auto");
   const [seconds, setSeconds] = useState(0);
@@ -35,20 +37,27 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
   useEffect(() => { if (seconds >= 45 && recorder.current?.state === "recording") recorder.current.stop(); }, [seconds]);
 
   async function interpret(audio?: Blob) {
-    setState("processing"); setError(""); setDraft([]); setDraftReady(false); setUnclear([]);
-    const form = new FormData();
-    form.set("menu", JSON.stringify(menu)); form.set("language", language);
-    form.set("current", JSON.stringify(current.map((l) => ({ id: l.item.id, qty: l.qty, unit: l.item.unit ?? "unit" }))));
-    if (audio) form.set("audio", audio, audio.type.includes("mp4") ? "order.m4a" : "order.webm");
-    else form.set("text", text);
+    setState(audio ? "transcribing" : "processing"); setError(""); setDraft([]); setDraftReady(false); setUnclear([]);
     try {
+      let transcript = text;
+      if (audio) {
+        const recording = new FormData();
+        recording.set("file", audio, audio.type.includes("ogg") ? "order.ogg" : "order.webm");
+        transcript = await transcribe({ data: recording });
+        if (!mounted.current) return;
+        setText(transcript); setState("processing");
+      }
+      const form = new FormData();
+      form.set("menu", JSON.stringify(menu)); form.set("language", language);
+      form.set("current", JSON.stringify(current.map((l) => ({ id: l.item.id, qty: l.qty, unit: l.item.unit ?? "unit" }))));
+      form.set("text", transcript);
       const result = await recognize({ data: form });
       if (!mounted.current) return;
       setText(result.transcript); setDraft(result.lines); setUnclear(result.unclear);
       setDraftReady(!result.error); setError(result.error);
       setState("review");
     } catch {
-      if (mounted.current) { setError("Voice service unavailable. Try again or add items manually."); setState("review"); }
+      if (mounted.current) { setError("Didn't catch that. Tap to try again, or type the order."); setState("review"); }
     }
   }
   async function start() {
@@ -61,8 +70,9 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
       const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       if (!mounted.current) { media.getTracks().forEach((t) => t.stop()); return; }
       stream.current = media;
-      const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((t) => MediaRecorder.isTypeSupported(t));
-      const rec = new MediaRecorder(media, mime ? { mimeType: mime } : undefined);
+      const mime = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported(t));
+      if (!mime) throw new Error("unsupported");
+      const rec = new MediaRecorder(media, { mimeType: mime });
       recorder.current = rec;
       const chunks: Blob[] = [];
       rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
@@ -84,7 +94,7 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
       }
     } finally { starting.current = false; }
   }
-  const busy = state === "starting" || state === "processing";
+  const busy = state === "starting" || state === "transcribing" || state === "processing";
   const recording = state === "recording";
   return (
     <div className="flex flex-col items-center gap-4 rounded-3xl border-4 border-foreground bg-card p-5">
@@ -98,7 +108,7 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
         {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : recording ? <Square fill="currentColor" className="text-destructive-foreground" /> : <Mic />}
       </Button>
       <div role="status" aria-live="polite" className="text-center">
-        <p className="text-2xl font-black">{state === "starting" ? "Opening microphone…" : state === "processing" ? "Understanding order…" : recording ? "Listening now" : state === "review" ? "Check order" : "Start recording"}</p>
+        <p className="text-2xl font-black">{state === "starting" ? "Opening microphone…" : state === "transcribing" ? "Processing audio..." : state === "processing" ? "Understanding order…" : recording ? "Listening now" : state === "review" ? "Check order" : "Start recording"}</p>
         {recording && <p className="text-xl font-bold tabular-nums">{seconds}s · Stop recording</p>}
       </div>
       {error && <p role="alert" className="w-full rounded-lg bg-destructive/10 p-3 font-bold text-destructive">{error}</p>}

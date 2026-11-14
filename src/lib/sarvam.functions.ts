@@ -1,0 +1,34 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+export const transcribeSarvam = createServerFn({ method: "POST" })
+  .inputValidator((input: FormData) => {
+    if (!(input instanceof FormData)) throw new Error("Invalid recording.");
+    const file = input.get("file");
+    if (!(file instanceof File) || file.size < 100 || file.size > 8 * 1024 * 1024 || !/^audio\/(webm|ogg)(;|$)/.test(file.type)) {
+      throw new Error("Please record a shorter order in WebM or Ogg format.");
+    }
+    return file;
+  })
+  .handler(async ({ data: file }) => {
+    const key = process.env['SARVAM_API_KEY'];
+    if (!key) throw new Error("Sarvam transcription is not configured yet.");
+    const form = new FormData();
+    form.set("file", file, file.name);
+    form.set("model", "saaras:v3");
+    form.set("mode", "codemix");
+    try {
+      const response = await fetch("https://api.sarvam.ai/speech-to-text", {
+        method: "POST",
+        headers: { "api-subscription-key": key },
+        body: form,
+        signal: AbortSignal.timeout(60_000),
+      });
+      if (!response.ok) throw new Error("Transcription request failed.");
+      const result = z.object({ transcript: z.string().max(4000) }).parse(await response.json());
+      if (!result.transcript.trim()) throw new Error("No speech received.");
+      return result.transcript;
+    } catch {
+      throw new Error("Didn't catch that. Tap to try again, or type the order.");
+    }
+  });
