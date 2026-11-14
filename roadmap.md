@@ -37,3 +37,8 @@
 - [x] Make the record control a full-width saffron panel reading TAP TO SPEAK with a large microphone icon.
 - [x] Flash the button with a solid red halo and LISTENING... text while recording.
 - [x] Show quick-add items as a chunky key grid that adds one unit per tap, then verify counting, totals and both viewports (24 tests; taps gave ₹10/₹20/₹30 and a reviewed "one more chai" kept Order #1 at ₹55).
+
+# Outdoor bill and payment feedback
+- [x] Enlarge the total and show a 250px QR with a white surface and thick black border.
+- [x] Flash green once on simulated payment and replace the bill with a full-height paid panel.
+- [ ] Verify payment, reopening, new orders and phone/desktop layouts.
