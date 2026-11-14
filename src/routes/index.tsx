@@ -143,7 +143,7 @@ function App() {
         {view === "menu" ? (
           <MenuEditor menu={menu} setMenu={setMenu} />
         ) : (
-          <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
+          <div className="grid gap-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <section className={`space-y-5 ${active ? "order-2 md:order-1" : ""}`}>
               {!paid && (
                 <>
