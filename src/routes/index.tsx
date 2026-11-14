@@ -60,11 +60,13 @@ function App() {
   const [orderNo, setOrderNo] = useState(0);
   const [paid, setPaid] = useState(false);
   const [active, setActive] = useState(false);
+  const [paymentFlash, setPaymentFlash] = useState(false);
 
   const total = lines.reduce((s, l) => s + lineAmount(l.qty, l.item.rate), 0);
 
   function markPaid() {
     setPaid(true);
+    setPaymentFlash(true);
     const u = new SpeechSynthesisUtterance(`Order number ${orderNo} paid. ${total} rupees received.`);
     u.lang = "en-IN";
     u.rate = 0.95;
@@ -96,6 +98,13 @@ function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {paymentFlash && (
+        <div
+          aria-hidden="true"
+          className="payment-flash pointer-events-none fixed inset-0 z-50 bg-payment-flash"
+          onAnimationEnd={() => setPaymentFlash(false)}
+        />
+      )}
       <header className="flex items-center justify-between border-b-4 border-foreground bg-primary px-4 py-4 text-primary-foreground sm:px-5">
         <h1 className="text-2xl font-black sm:text-3xl">
           Boli<span className="text-accent">Bill</span>
@@ -119,12 +128,12 @@ function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl p-4 md:p-6">
+      <main className="mx-auto max-w-5xl p-3 sm:p-4 md:p-6">
         {view === "menu" ? (
           <MenuEditor menu={menu} setMenu={setMenu} />
         ) : (
           <div className="grid gap-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <section className={`space-y-5 ${active ? "order-2 md:order-1" : ""}`}>
+            <section className={`min-w-0 space-y-5 ${active ? "order-2 md:order-1" : ""}`}>
               {!paid && (
                 <>
                   {active && <h2 className="text-2xl font-black">Amend Order #{orderNo}</h2>}
@@ -144,8 +153,25 @@ function App() {
             </section>
 
             <section
-              className={`rounded-3xl border-4 border-foreground bg-card p-5 ${active ? "order-1 md:order-2" : ""}`}
+              aria-label="Bill"
+              className={`min-w-0 rounded-3xl border-4 border-foreground p-2 sm:p-5 ${paid ? "flex min-h-[680px] flex-col bg-paid-surface" : "bg-card"} ${active ? "order-1 md:order-2" : ""}`}
             >
+              {paid ? (
+                <div role="status" aria-live="polite" className="flex flex-1 flex-col items-center justify-center gap-5 py-8 text-center">
+                  <CheckCircle2 aria-hidden="true" className="size-48 shrink-0 text-payment-flash sm:size-56" strokeWidth={3} />
+                  <p className="text-5xl font-black">PAID</p>
+                  <h2 className="text-3xl font-black">Order #{orderNo}</h2>
+                  <p className="w-full break-all text-6xl font-black tabular-nums" aria-label={`Total amount ₹${formatMoney(total)}`}>₹{formatMoney(total)}</p>
+                  <div className="mt-4 flex w-full flex-col gap-4">
+                    <Button variant="secondary" onClick={newOrder} className="h-16 text-lg font-black">
+                      <RotateCcw /> New order
+                    </Button>
+                    <Button variant="outline" onClick={() => setPaid(false)} className="h-auto min-h-16 whitespace-normal text-lg font-black">
+                      <RotateCcw /> Amend order #{orderNo}
+                    </Button>
+                  </div>
+                </div>
+              ) : <>
               {active && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-3xl font-black">Order #{orderNo}</h2>
@@ -198,26 +224,14 @@ function App() {
                     ))}
                   </ul>
                   {transcript && <p className="rounded-lg bg-muted p-3 text-muted-foreground">{transcript}</p>}
-                  <div className="flex items-center justify-between rounded-xl bg-primary p-4 text-primary-foreground">
+                  <div className="space-y-2 rounded-xl bg-primary p-4 text-primary-foreground">
                     <span className="text-2xl font-bold">TOTAL</span>
-                    <span className="text-4xl font-black tabular-nums">₹{formatMoney(total)}</span>
+                    <p className="break-all text-6xl font-black tabular-nums" aria-label={`Total amount ₹${formatMoney(total)}`}>₹{formatMoney(total)}</p>
                   </div>
-                  {paid ? (
-                    <div className="flex flex-col items-center gap-2 rounded-2xl bg-success p-6 text-success-foreground">
-                      <CheckCircle2 className="size-28" strokeWidth={2.5} />
-                      <p className="text-4xl font-black">PAID</p>
-                      <p className="text-xl font-black tabular-nums">
-                        Order #{orderNo} · ₹{formatMoney(total)}
-                      </p>
-                      <Button variant="secondary" onClick={() => setPaid(false)} className="h-16 text-lg font-black">
-                        <RotateCcw /> Amend order #{orderNo}
-                      </Button>
-                    </div>
-                  ) : (
                     <div className="flex flex-col items-center gap-4">
                       {upi && <>
-                        <div className="rounded-2xl bg-card p-4" aria-label="UPI payment QR code">
-                          <QRCodeSVG value={upi} size={220} level="M" />
+                        <div className="shrink-0 rounded-lg border-4 border-foreground bg-card p-1" aria-label="UPI payment QR code">
+                          <QRCodeSVG value={upi} size={250} level="M" marginSize={4} />
                         </div>
                         <p className="text-center text-base font-bold text-muted-foreground">
                           Scan to pay <span className="font-black text-foreground">₹{formatMoney(total)}</span> via any UPI app
@@ -230,9 +244,9 @@ function App() {
                         Simulate Payment Received
                       </Button>
                     </div>
-                  )}
                 </div>
               )}
+              </>}
             </section>
           </div>
         )}

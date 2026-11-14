@@ -35,3 +35,4 @@ use the editor.
 - Track order-session identity separately from its lines; only explicit New ends a session, so empty-order corrections retain their number and paid bills require explicit reopening before amendments.
 - Load vendor payment settings from browser storage after hydration and persist only on explicit Save; generate payment URIs through the shared helper and never render a QR without a saved recipient.
 - Treat a confirmed review or item-key tap as the complete resulting bill and replace the order lines with it; never re-merge those lines into the current bill, which would double-count quantities.
+- Render payment confirmation as a replacement for the bill contents, with a single animation-ended overlay; this preserves session controls and avoids recurring flashes or delayed timers.
