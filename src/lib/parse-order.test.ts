@@ -8,6 +8,6 @@ describe("parseOrder", () => {
     expect(r.reduce((s, l) => s + l.qty * l.item.rate, 0)).toBe(80);
   });
   it("handles word numbers", () => {
-    expect(parseOrder("three chai", menu)[0].qty).toBe(3);
+    expect(parseOrder("three chai", menu)[0]?.qty).toBe(3);
   });
 });

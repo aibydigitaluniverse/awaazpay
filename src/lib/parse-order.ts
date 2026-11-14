@@ -14,7 +14,7 @@ export function parseOrder(text: string, menu: MenuItem[]): Line[] {
   for (let i = 0; i < words.length; i++) {
     const w = words[i]!;
     if (/^\d+$/.test(w)) { pending = parseInt(w, 10); continue; }
-    if (w in NUM && !menu.some((m) => m.name.toLowerCase() === w)) { pending = NUM[w]; continue; }
+    if (w in NUM && !menu.some((m) => m.name.toLowerCase() === w)) { pending = NUM[w]!; continue; }
     const item = menu.find((m) => {
       const n = m.name.toLowerCase().split(/\s+/);
       return n.every((part, k) => (words[i + k] ?? "").startsWith(part.replace(/s$/, "")));
