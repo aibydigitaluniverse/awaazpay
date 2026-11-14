@@ -193,7 +193,7 @@ function App() {
                 <div className="space-y-4">
                   <ul className="divide-y-2 divide-border">
                     {lines.map((l) => (
-                      <li key={l.item.id} className="space-y-2 py-3">
+                      <li key={l.item.id} className="space-y-4 p-4">
                         <div className="flex items-start justify-between gap-3 text-xl">
                           <span className="min-w-0 break-words font-black">{l.item.name}</span>
                           <span className="shrink-0 text-2xl font-black tabular-nums">₹{formatMoney(lineAmount(l.qty, l.item.rate))}</span>
@@ -201,7 +201,7 @@ function App() {
                         <p className="font-bold text-muted-foreground">
                           ₹{formatMoney(l.item.rate)} / {UNIT_LABELS[l.item.unit ?? "unit"]}
                         </p>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-col items-end gap-3">
                           <QuantityControl
                             item={l.item}
                             qty={l.qty}
@@ -278,12 +278,12 @@ function QuantityControl({
     onChange(convertQuantity(steppedQuantity(displayQty, activeUnit, direction), activeUnit, pricingUnit));
   };
   return (
-    <div className="min-w-0 flex-1">
+    <div className="w-full min-w-0 flex-1">
       <div className="grid grid-cols-[4rem_minmax(0,1fr)_4rem] gap-2">
         <Button
           variant="secondary"
           size="icon"
-          className="size-16 border-4 border-foreground [&_svg]:size-8"
+          className="size-16 border-4 border-foreground bg-destructive text-destructive-foreground hover:bg-destructive [&_svg]:size-8"
           aria-label={`Decrease ${item.name}`}
           title={`Decrease by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`}
           disabled={disabled || steppedQuantity(displayQty, activeUnit, -1) <= 0}
@@ -312,7 +312,7 @@ function QuantityControl({
         <Button
           variant="secondary"
           size="icon"
-          className="size-16 border-4 border-foreground [&_svg]:size-8"
+          className="size-16 border-4 border-foreground bg-success text-success-foreground hover:bg-success [&_svg]:size-8"
           aria-label={`Increase ${item.name}`}
           title={`Increase by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`}
           disabled={disabled}

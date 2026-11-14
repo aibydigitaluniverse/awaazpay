@@ -97,8 +97,17 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
   }
   const busy = state === "starting" || state === "transcribing" || state === "processing";
   const recording = state === "recording";
+  const processing = state === "transcribing" || state === "processing";
   return (
     <div className="flex flex-col items-center gap-4 rounded-3xl border-4 border-foreground bg-card p-5">
+      {processing && (
+        <div role="status" aria-live="polite" aria-label="Processing order" className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-8 bg-background/95 p-6 text-foreground">
+          <div className="motion-safe:animate-pulse">
+            <LoaderCircle aria-hidden="true" className="size-40 text-primary motion-safe:animate-spin sm:size-48" strokeWidth={3} />
+          </div>
+          <p className="text-center text-3xl font-black sm:text-5xl">PROCESSING...</p>
+        </div>
+      )}
       <label className="w-full font-bold">Spoken language
         <select value={language} disabled={busy || recording} onChange={(e) => setLanguage(e.target.value)} className="mt-1 h-16 w-full rounded-lg border-2 border-foreground bg-background px-2 text-lg font-bold">
           {LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
