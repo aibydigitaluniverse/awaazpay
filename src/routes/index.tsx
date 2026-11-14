@@ -6,7 +6,18 @@ import { type Line, type MenuItem } from "@/lib/parse-order";
 import { VoiceOrder } from "@/components/voice-order";
 import { nextOrderNumber } from "@/lib/order-session";
 import { Button } from "@/components/ui/button";
-import { UNITS, UNIT_LABELS, compatibleUnits, convertQuantity, formatQuantity, formatMoney, lineAmount, quantityStep, steppedQuantity, type Unit } from "@/lib/units";
+import {
+  UNITS,
+  UNIT_LABELS,
+  compatibleUnits,
+  convertQuantity,
+  formatQuantity,
+  formatMoney,
+  lineAmount,
+  quantityStep,
+  steppedQuantity,
+  type Unit,
+} from "@/lib/units";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -14,7 +25,10 @@ export const Route = createFileRoute("/")({
       { title: "BoliBill — Voice POS for street vendors" },
       { name: "description", content: "Speak the order, get the bill and a UPI QR instantly." },
       { property: "og:title", content: "BoliBill — Voice POS" },
-      { property: "og:description", content: "Voice-first billing and UPI QR for food, drinks and produce by weight or serving." },
+      {
+        property: "og:description",
+        content: "Voice-first billing and UPI QR for food, drinks and produce by weight or serving.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -43,18 +57,50 @@ function App() {
   function markPaid() {
     setPaid(true);
     const u = new SpeechSynthesisUtterance(`Order number ${orderNo} paid. ${total} rupees received.`);
-    u.lang = "en-IN"; u.rate = 0.95; u.volume = 1;
+    u.lang = "en-IN";
+    u.rate = 0.95;
+    u.volume = 1;
     const v = speechSynthesis.getVoices().find((x) => x.lang === "en-IN");
     if (v) u.voice = v;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
   }
 
-  function newOrder() { setLines([]); setTranscript(""); setPaid(false); setActive(false); }
+  function newOrder() {
+    setLines([]);
+    setTranscript("");
+    setPaid(false);
+    setActive(false);
+  }
 
   function applyOrder(parsed: Line[], text: string) {
-    setOrderNo((n) => nextOrderNumber(n, active, parsed.length > 0));
-    if (parsed.length) setActive(true);
-    setLines(parsed); setTranscript(text);
+    // If there's no active order, start fresh
+    if (!active) {
+      setOrderNo((n) => nextOrderNumber(n, false, parsed.length > 0));
+      if (parsed.length) setActive(true);
+      setLines(parsed);
+      setTranscript(text);
+      return;
+    }
+
+    // If an order is active, MERGE the new items into the existing lines
+    const updatedLines = [...lines];
+    parsed.forEach((newLine) => {
+      const existing = updatedLines.find((l) => l.item.id === newLine.item.id);
+      if (existing) {
+        // If the item is already in the cart, add/subtract the new quantity
+        existing.qty += newLine.qty;
+      } else {
+        // If it's a new item, add it to the list
+        updatedLines.push({ ...newLine });
+      }
+    });
+
+    // Clean up: Remove any items that dropped to 0 or below (e.g., "remove 2 samosas")
+    const filtered = updatedLines.filter((l) => l.qty > 0);
+
+    setLines(filtered);
+    setTranscript(text);
   }
 
   const upi = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(VENDOR)}&am=${total.toFixed(2)}&cu=INR&tn=${encodeURIComponent("Order " + orderNo)}`;
@@ -62,33 +108,70 @@ function App() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="flex items-center justify-between bg-primary px-5 py-4 text-primary-foreground">
-        <h1 className="text-3xl font-black">Boli<span className="text-accent">Bill</span></h1>
-        <Button onClick={() => setView(view === "pos" ? "menu" : "pos")} className="flex h-auto items-center gap-2 rounded-xl bg-primary-foreground/15 px-4 py-3 text-lg font-bold">
-          {view === "pos" ? <><Settings className="size-6" /> Menu</> : <><X className="size-6" /> Done</>}
+        <h1 className="text-3xl font-black">
+          Boli<span className="text-accent">Bill</span>
+        </h1>
+        <Button
+          onClick={() => setView(view === "pos" ? "menu" : "pos")}
+          className="flex h-auto items-center gap-2 rounded-xl bg-primary-foreground/15 px-4 py-3 text-lg font-bold"
+        >
+          {view === "pos" ? (
+            <>
+              <Settings className="size-6" /> Menu
+            </>
+          ) : (
+            <>
+              <X className="size-6" /> Done
+            </>
+          )}
         </Button>
       </header>
 
       <main className="mx-auto max-w-5xl p-4 md:p-6">
-        {view === "menu" ? <MenuEditor menu={menu} setMenu={setMenu} /> : (
+        {view === "menu" ? (
+          <MenuEditor menu={menu} setMenu={setMenu} />
+        ) : (
           <div className="grid gap-6 md:grid-cols-2">
             <section className={`space-y-5 ${active ? "order-2 md:order-1" : ""}`}>
-              {!paid && <>
-                {active && <h2 className="text-2xl font-black">Amend Order #{orderNo}</h2>}
-                <VoiceOrder key={JSON.stringify([lines, paid, orderNo, active])} menu={[...menu.filter((m) => !lines.some((l) => l.item.id === m.id)), ...lines.map((l) => l.item)]} current={lines} orderLabel={active ? `Order #${orderNo}` : undefined} onConfirm={applyOrder} />
-                <QuickAdd menu={menu} onAdd={(item, qty) => {
-                  const ex = lines.find((l) => l.item.id === item.id);
-                  applyOrder(ex ? lines.map((l) => l === ex ? { ...l, qty: l.qty + qty } : l) : [...lines, { item, qty }], transcript);
-                }} />
-              </>}
+              {!paid && (
+                <>
+                  {active && <h2 className="text-2xl font-black">Amend Order #{orderNo}</h2>}
+                  <VoiceOrder
+                    key={JSON.stringify([lines, paid, orderNo, active])}
+                    menu={[...menu.filter((m) => !lines.some((l) => l.item.id === m.id)), ...lines.map((l) => l.item)]}
+                    current={lines}
+                    orderLabel={active ? `Order #${orderNo}` : undefined}
+                    onConfirm={applyOrder}
+                  />
+                  <QuickAdd
+                    menu={menu}
+                    onAdd={(item, qty) => {
+                      const ex = lines.find((l) => l.item.id === item.id);
+                      applyOrder(
+                        ex ? lines.map((l) => (l === ex ? { ...l, qty: l.qty + qty } : l)) : [...lines, { item, qty }],
+                        transcript,
+                      );
+                    }}
+                  />
+                </>
+              )}
             </section>
 
-            <section className={`rounded-3xl border-4 border-foreground bg-card p-5 ${active ? "order-1 md:order-2" : ""}`}>
-              {active && <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-3xl font-black">Order #{orderNo}</h2>
-                <Button variant="secondary" onClick={newOrder} className="h-12 font-bold"><RotateCcw /> New order</Button>
-              </div>}
+            <section
+              className={`rounded-3xl border-4 border-foreground bg-card p-5 ${active ? "order-1 md:order-2" : ""}`}
+            >
+              {active && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-3xl font-black">Order #{orderNo}</h2>
+                  <Button variant="secondary" onClick={newOrder} className="h-12 font-bold">
+                    <RotateCcw /> New order
+                  </Button>
+                </div>
+              )}
               {!lines.length ? (
-                <div className="flex min-h-64 items-center justify-center text-center text-xl text-muted-foreground">{active ? `Order #${orderNo} is empty.` : "No active order."}</div>
+                <div className="flex min-h-64 items-center justify-center text-center text-xl text-muted-foreground">
+                  {active ? `Order #${orderNo} is empty.` : "No active order."}
+                </div>
               ) : (
                 <div className="space-y-4">
                   <ul className="divide-y-2 divide-border">
@@ -98,10 +181,27 @@ function App() {
                           <span className="min-w-0 break-words font-bold">{l.item.name}</span>
                           <span className="shrink-0 tabular-nums">₹{formatMoney(lineAmount(l.qty, l.item.rate))}</span>
                         </div>
-                        <p className="text-muted-foreground">₹{formatMoney(l.item.rate)} / {UNIT_LABELS[l.item.unit ?? "unit"]}</p>
+                        <p className="text-muted-foreground">
+                          ₹{formatMoney(l.item.rate)} / {UNIT_LABELS[l.item.unit ?? "unit"]}
+                        </p>
                         <div className="flex items-center gap-2">
-                          <QuantityControl item={l.item} qty={l.qty} disabled={paid} onChange={(qty) => setLines((ls) => ls.map((line) => line.item.id === l.item.id ? { ...line, qty } : line))} />
-                          <Button variant="ghost" size="icon" disabled={paid} aria-label={`Remove ${l.item.name}`} onClick={() => setLines((ls) => ls.filter((line) => line.item.id !== l.item.id))}><Trash2 className="text-destructive" /></Button>
+                          <QuantityControl
+                            item={l.item}
+                            qty={l.qty}
+                            disabled={paid}
+                            onChange={(qty) =>
+                              setLines((ls) => ls.map((line) => (line.item.id === l.item.id ? { ...line, qty } : line)))
+                            }
+                          />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            disabled={paid}
+                            aria-label={`Remove ${l.item.name}`}
+                            onClick={() => setLines((ls) => ls.filter((line) => line.item.id !== l.item.id))}
+                          >
+                            <Trash2 className="text-destructive" />
+                          </Button>
                         </div>
                       </li>
                     ))}
@@ -115,14 +215,25 @@ function App() {
                     <div className="flex flex-col items-center gap-2 rounded-2xl bg-success p-6 text-success-foreground">
                       <CheckCircle2 className="size-28" strokeWidth={2.5} />
                       <p className="text-4xl font-black">PAID</p>
-                      <p className="text-lg">Order #{orderNo} · ₹{formatMoney(total)}</p>
-                      <Button variant="secondary" onClick={() => setPaid(false)} className="h-12 text-lg font-bold"><RotateCcw /> Amend order #{orderNo}</Button>
+                      <p className="text-lg">
+                        Order #{orderNo} · ₹{formatMoney(total)}
+                      </p>
+                      <Button variant="secondary" onClick={() => setPaid(false)} className="h-12 text-lg font-bold">
+                        <RotateCcw /> Amend order #{orderNo}
+                      </Button>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-4">
-                      <div className="rounded-2xl bg-card p-4"><QRCodeSVG value={upi} size={220} level="M" /></div>
-                      <p className="text-center text-sm text-muted-foreground">Scan to pay ₹{formatMoney(total)} via any UPI app</p>
-                      <Button onClick={markPaid} className="h-auto w-full whitespace-normal rounded-2xl bg-success p-5 text-xl font-black text-success-foreground shadow-[0_6px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none">
+                      <div className="rounded-2xl bg-card p-4">
+                        <QRCodeSVG value={upi} size={220} level="M" />
+                      </div>
+                      <p className="text-center text-sm text-muted-foreground">
+                        Scan to pay ₹{formatMoney(total)} via any UPI app
+                      </p>
+                      <Button
+                        onClick={markPaid}
+                        className="h-auto w-full whitespace-normal rounded-2xl bg-success p-5 text-xl font-black text-success-foreground shadow-[0_6px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none"
+                      >
                         Simulate Payment Received
                       </Button>
                     </div>
@@ -137,7 +248,17 @@ function App() {
   );
 }
 
-function QuantityControl({ item, qty, onChange, disabled = false }: { item: MenuItem; qty: number; onChange: (qty: number) => void; disabled?: boolean }) {
+function QuantityControl({
+  item,
+  qty,
+  onChange,
+  disabled = false,
+}: {
+  item: MenuItem;
+  qty: number;
+  onChange: (qty: number) => void;
+  disabled?: boolean;
+}) {
   const pricingUnit = item.unit ?? "unit";
   const [unit, setUnit] = useState<Unit>(pricingUnit);
   const activeUnit = compatibleUnits(pricingUnit).includes(unit) ? unit : pricingUnit;
@@ -152,44 +273,123 @@ function QuantityControl({ item, qty, onChange, disabled = false }: { item: Menu
   return (
     <div className="min-w-0 flex-1">
       <div className="grid grid-cols-[3rem_minmax(0,1fr)_3rem] gap-2">
-        <Button variant="secondary" size="icon" className="size-12 border-2 border-foreground [&_svg]:size-7" aria-label={`Decrease ${item.name}`} title={`Decrease by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`} disabled={disabled || steppedQuantity(displayQty, activeUnit, -1) <= 0} onClick={() => step(-1)}><Minus strokeWidth={3} /></Button>
-        <input type="number" min="0.000001" step="any" inputMode="decimal" aria-label={`Quantity for ${item.name}`} disabled={disabled} value={draft ?? displayed}
-          onChange={(e) => { const value = e.target.value; setDraft(value); const n = Number(value); if (n > 0 && Number.isFinite(n)) onChange(convertQuantity(n, activeUnit, pricingUnit)); }}
-           onBlur={() => setDraft(null)} aria-invalid={invalid} className="h-12 w-full min-w-0 rounded-lg border-2 border-foreground bg-background px-2 text-center text-xl tabular-nums disabled:opacity-60" />
-        <Button variant="secondary" size="icon" className="size-12 border-2 border-foreground [&_svg]:size-7" aria-label={`Increase ${item.name}`} title={`Increase by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`} disabled={disabled} onClick={() => step(1)}><Plus strokeWidth={3} /></Button>
-        <select aria-label={`Quantity unit for ${item.name}`} disabled={disabled} value={activeUnit} onChange={(e) => { setUnit(e.target.value as Unit); setDraft(null); }} className="col-span-3 h-12 w-full rounded-lg border-2 border-foreground bg-background px-2 text-lg disabled:opacity-60">
-          {compatibleUnits(pricingUnit).map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
+        <Button
+          variant="secondary"
+          size="icon"
+          className="size-12 border-2 border-foreground [&_svg]:size-7"
+          aria-label={`Decrease ${item.name}`}
+          title={`Decrease by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`}
+          disabled={disabled || steppedQuantity(displayQty, activeUnit, -1) <= 0}
+          onClick={() => step(-1)}
+        >
+          <Minus strokeWidth={3} />
+        </Button>
+        <input
+          type="number"
+          min="0.000001"
+          step="any"
+          inputMode="decimal"
+          aria-label={`Quantity for ${item.name}`}
+          disabled={disabled}
+          value={draft ?? displayed}
+          onChange={(e) => {
+            const value = e.target.value;
+            setDraft(value);
+            const n = Number(value);
+            if (n > 0 && Number.isFinite(n)) onChange(convertQuantity(n, activeUnit, pricingUnit));
+          }}
+          onBlur={() => setDraft(null)}
+          aria-invalid={invalid}
+          className="h-12 w-full min-w-0 rounded-lg border-2 border-foreground bg-background px-2 text-center text-xl tabular-nums disabled:opacity-60"
+        />
+        <Button
+          variant="secondary"
+          size="icon"
+          className="size-12 border-2 border-foreground [&_svg]:size-7"
+          aria-label={`Increase ${item.name}`}
+          title={`Increase by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`}
+          disabled={disabled}
+          onClick={() => step(1)}
+        >
+          <Plus strokeWidth={3} />
+        </Button>
+        <select
+          aria-label={`Quantity unit for ${item.name}`}
+          disabled={disabled}
+          value={activeUnit}
+          onChange={(e) => {
+            setUnit(e.target.value as Unit);
+            setDraft(null);
+          }}
+          className="col-span-3 h-12 w-full rounded-lg border-2 border-foreground bg-background px-2 text-lg disabled:opacity-60"
+        >
+          {compatibleUnits(pricingUnit).map((u) => (
+            <option key={u} value={u}>
+              {UNIT_LABELS[u]}
+            </option>
+          ))}
         </select>
       </div>
-      {invalid && <p role="alert" className="text-sm text-destructive">Enter a quantity greater than zero.</p>}
+      {invalid && (
+        <p role="alert" className="text-sm text-destructive">
+          Enter a quantity greater than zero.
+        </p>
+      )}
     </div>
   );
 }
 
 function QuickAdd({ menu, onAdd }: { menu: MenuItem[]; onAdd: (m: MenuItem, qty: number) => void }) {
-  return <div className="space-y-3"><h2 className="text-xl font-black">Add items</h2>
-    {menu.map((item) => <QuickAddItem key={item.id} item={item} onAdd={onAdd} />)}
-  </div>;
+  return (
+    <div className="space-y-3">
+      <h2 className="text-xl font-black">Add items</h2>
+      {menu.map((item) => (
+        <QuickAddItem key={item.id} item={item} onAdd={onAdd} />
+      ))}
+    </div>
+  );
 }
 
 function QuickAddItem({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem, qty: number) => void }) {
   const [qty, setQty] = useState(1);
   return (
     <div className="space-y-3 border-t-2 border-border py-3">
-        <p className="text-xl font-bold">{item.name} <span className="text-base text-muted-foreground">₹{formatMoney(item.rate)} / {UNIT_LABELS[item.unit ?? "unit"]}</span></p>
-        <div className="flex flex-wrap items-start gap-2">
-          <QuantityControl item={item} qty={qty} onChange={setQty} />
-          <Button aria-label={`Add ${item.name}`} onClick={() => onAdd(item, qty)} className="h-12 px-4 text-lg font-bold"><Plus /> Add</Button>
-        </div>
-        <p className="font-bold">₹{formatMoney(lineAmount(qty, item.rate))}</p>
+      <p className="text-xl font-bold">
+        {item.name}{" "}
+        <span className="text-base text-muted-foreground">
+          ₹{formatMoney(item.rate)} / {UNIT_LABELS[item.unit ?? "unit"]}
+        </span>
+      </p>
+      <div className="flex flex-wrap items-start gap-2">
+        <QuantityControl item={item} qty={qty} onChange={setQty} />
+        <Button
+          aria-label={`Add ${item.name}`}
+          onClick={() => onAdd(item, qty)}
+          className="h-12 px-4 text-lg font-bold"
+        >
+          <Plus /> Add
+        </Button>
+      </div>
+      <p className="font-bold">₹{formatMoney(lineAmount(qty, item.rate))}</p>
     </div>
   );
 }
 
 function UnitSelect({ value, onChange, label }: { value: Unit; onChange: (unit: Unit) => void; label: string }) {
-  return <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as Unit)} className="h-12 max-w-full rounded-lg border-2 border-foreground bg-background px-3 text-lg">
-    {UNITS.map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
-  </select>;
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value as Unit)}
+      className="h-12 max-w-full rounded-lg border-2 border-foreground bg-background px-3 text-lg"
+    >
+      {UNITS.map((u) => (
+        <option key={u} value={u}>
+          {UNIT_LABELS[u]}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: MenuItem[]) => MenuItem[]) => void }) {
@@ -199,40 +399,103 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
   const [error, setError] = useState("");
   const add = () => {
     const r = Number(rate);
-    if (!name.trim() || !(r > 0) || !Number.isFinite(r)) { setError("Enter an item name and a price greater than zero."); return; }
+    if (!name.trim() || !(r > 0) || !Number.isFinite(r)) {
+      setError("Enter an item name and a price greater than zero.");
+      return;
+    }
     setMenu((m) => [...m, { id: String(Date.now()), name: name.trim(), rate: r, unit }]);
-    setName(""); setRate(""); setError("");
+    setName("");
+    setRate("");
+    setError("");
   };
   return (
     <div className="mx-auto max-w-xl space-y-5 p-2">
       <h2 className="text-3xl font-black">Menu & Rates</h2>
-      <form onSubmit={(e) => { e.preventDefault(); add(); }} className="space-y-3">
-        <label className="block font-bold">Item name
-          <input aria-label="Item name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Tomato" className="mt-1 h-12 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl" />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+        className="space-y-3"
+      >
+        <label className="block font-bold">
+          Item name
+          <input
+            aria-label="Item name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Tomato"
+            className="mt-1 h-12 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl"
+          />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="min-w-0 font-bold">Price (₹)
-            <input type="number" min="0.01" step="0.01" aria-label="Item price" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="₹" inputMode="decimal" className="mt-1 h-12 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl" />
+          <label className="min-w-0 font-bold">
+            Price (₹)
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              aria-label="Item price"
+              value={rate}
+              onChange={(e) => setRate(e.target.value)}
+              placeholder="₹"
+              inputMode="decimal"
+              className="mt-1 h-12 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl"
+            />
           </label>
-          <label className="flex min-w-0 flex-col gap-1 font-bold">Price per
+          <label className="flex min-w-0 flex-col gap-1 font-bold">
+            Price per
             <UnitSelect value={unit} onChange={setUnit} label="Item pricing unit" />
           </label>
         </div>
-        {error && <p role="alert" className="text-destructive">{error}</p>}
-        <Button type="submit" className="h-12 w-full text-lg font-bold"><Plus /> Add item</Button>
+        {error && (
+          <p role="alert" className="text-destructive">
+            {error}
+          </p>
+        )}
+        <Button type="submit" className="h-12 w-full text-lg font-bold">
+          <Plus /> Add item
+        </Button>
       </form>
       <ul className="divide-y-2 divide-border">
         {menu.map((m) => (
           <li key={m.id} className="space-y-2 py-4">
             <div className="flex items-center justify-between gap-2">
               <span className="min-w-0 break-words text-xl font-bold">{m.name}</span>
-              <Button variant="ghost" size="icon" onClick={() => setMenu((x) => x.filter((i) => i.id !== m.id))} aria-label={`Delete ${m.name}`}><Trash2 className="text-destructive" /></Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setMenu((x) => x.filter((i) => i.id !== m.id))}
+                aria-label={`Delete ${m.name}`}
+              >
+                <Trash2 className="text-destructive" />
+              </Button>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xl font-bold">₹</span>
-              <input type="number" min="0.01" step="0.01" inputMode="decimal" aria-label={`Price for ${m.name}`} defaultValue={m.rate} onBlur={(e) => { const rate = Number(e.target.value); if (rate > 0 && Number.isFinite(rate)) setMenu((items) => items.map((item) => item.id === m.id ? { ...item, rate } : item)); else e.target.value = String(m.rate); }} className="h-12 w-24 min-w-0 flex-1 rounded-lg border-2 border-foreground bg-background px-3 text-xl" />
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                inputMode="decimal"
+                aria-label={`Price for ${m.name}`}
+                defaultValue={m.rate}
+                onBlur={(e) => {
+                  const rate = Number(e.target.value);
+                  if (rate > 0 && Number.isFinite(rate))
+                    setMenu((items) => items.map((item) => (item.id === m.id ? { ...item, rate } : item)));
+                  else e.target.value = String(m.rate);
+                }}
+                className="h-12 w-24 min-w-0 flex-1 rounded-lg border-2 border-foreground bg-background px-3 text-xl"
+              />
               <span className="font-bold">per</span>
-              <UnitSelect value={m.unit ?? "unit"} label={`Pricing unit for ${m.name}`} onChange={(unit) => setMenu((items) => items.map((item) => item.id === m.id ? { ...item, unit } : item))} />
+              <UnitSelect
+                value={m.unit ?? "unit"}
+                label={`Pricing unit for ${m.name}`}
+                onChange={(unit) =>
+                  setMenu((items) => items.map((item) => (item.id === m.id ? { ...item, unit } : item)))
+                }
+              />
             </div>
           </li>
         ))}
