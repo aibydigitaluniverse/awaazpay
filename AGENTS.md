@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Keep billing quantities in each item's pricing unit; use shared unit conversion and rounded line totals for voice input and manual billing so gram/kilogram and volume calculations agree.
