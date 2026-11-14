@@ -34,3 +34,4 @@ use the editor.
 - Apply conversational amendments through validated ordered operations against an active-order snapshot; invalidate reviews when the bill changes to prevent stale updates and preserve order numbers on amendments.
 - Track order-session identity separately from its lines; only explicit New ends a session, so empty-order corrections retain their number and paid bills require explicit reopening before amendments.
 - Load vendor payment settings from browser storage after hydration and persist only on explicit Save; generate payment URIs through the shared helper and never render a QR without a saved recipient.
+- Treat a confirmed review or item-key tap as the complete resulting bill and replace the order lines with it; never re-merge those lines into the current bill, which would double-count quantities.
