@@ -46,4 +46,4 @@
 # Manual controls and slow-network feedback
 - [x] Keep 64px quantity buttons, use green for add and red for subtract, and pad each bill item by 16px.
 - [x] Show a centered, giant pulsing spinner during audio transcription and order interpretation.
-- [ ] Verify touch adjustments and delayed audio processing on phone and desktop.
+- [x] Verify touch adjustments and delayed audio processing on phone and desktop (10 tests passed; 64px controls, correct ₹35/₹25 totals, centered spinner and failure recovery verified at 1280px, 390px and 320px; slow response simulated).
