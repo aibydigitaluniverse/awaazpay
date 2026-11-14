@@ -97,9 +97,6 @@
 }
 
 @layer base {
-  * {
-    border-color: var(--color-border);
-  }
 
   html {
     color-scheme: light;
