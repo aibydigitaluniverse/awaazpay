@@ -1,31 +1,22 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateResponse, transcribeAudio, GatewayError } from "@lovable.dev/ai-gateway";
+import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { z } from "zod";
 import { amendmentSchema, amendedLines, currentOrderSchema, interpretedLines, voiceMenuSchema, LANGUAGES } from "./voice-order";
 
 export const recognizeOrder = createServerFn({ method: "POST" })
   .inputValidator((input: FormData) => {
     if (!(input instanceof FormData)) throw new Error("Invalid recording.");
-    const audio = input.get("audio");
     const text = z.string().max(4000).parse(input.get("text") ?? "");
-    if (audio && (!(audio instanceof File) || audio.size > 8 * 1024 * 1024 || audio.size < 100 || !/^(audio\/|video\/webm)/.test(audio.type))) throw new Error("Please record a shorter order.");
-    if (!audio && !text.trim()) throw new Error("No order received.");
+    if (!text.trim()) throw new Error("No order received.");
     const menu = voiceMenuSchema.parse(JSON.parse(String(input.get("menu"))));
     const current = currentOrderSchema.parse(JSON.parse(String(input.get("current") ?? "[]")));
     const currentLines = interpretedLines({ items: current, unclear: [] }, menu);
     const language = z.string().refine((v) => LANGUAGES.some(([code]) => code === v)).parse(input.get("language") ?? "auto");
-    return { audio: audio instanceof File ? audio : null, text, menu, language, currentLines };
+    return { text, menu, language, currentLines };
   })
   .handler(async ({ data }) => {
     let transcript = data.text;
     try {
-      if (data.audio) {
-        const result = await transcribeAudio({ model: "openai/gpt-transcribe", file: data.audio,
-          ...(data.language === "auto" ? {} : { language: data.language }),
-          prompt: `An Indian food or vegetable stall order, possibly code-switching between Indian languages and English. Transcribe only audible speech, never invent an order from silence. Menu vocabulary: ${data.menu.map((m) => m.name).join(", ")}.`,
-        });
-        transcript = typeof result === "string" ? result : result.text;
-      }
       if (!transcript.trim()) return { transcript, lines: [], unclear: [], error: "No speech heard. Please record again." };
       const result = await generateResponse({
         model: "openai/gpt-6-astra",
