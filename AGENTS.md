@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Keep billing quantities in each item's pricing unit; use shared unit conversion and rounded line totals for voice input and manual billing so gram/kilogram and volume calculations agree.
+- Use browser MediaRecorder with explicit start/stop for voice orders and server-only Gateway transcription plus menu-grounded interpretation; require review before billing so multilingual uncertainty never silently changes a bill.
