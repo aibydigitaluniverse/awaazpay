@@ -32,3 +32,4 @@ use the editor.
 - Keep billing quantities in each item's pricing unit; use shared unit conversion and rounded line totals for voice input and manual billing so gram/kilogram and volume calculations agree.
 - Use browser MediaRecorder with explicit start/stop for voice orders and server-only Gateway transcription plus menu-grounded interpretation; require review before billing so multilingual uncertainty never silently changes a bill.
 - Apply conversational amendments through validated ordered operations against an active-order snapshot; invalidate reviews when the bill changes to prevent stale updates and preserve order numbers on amendments.
+- Track order-session identity separately from its lines; only explicit New ends a session, so empty-order corrections retain their number and paid bills require explicit reopening before amendments.
