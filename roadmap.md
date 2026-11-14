@@ -29,6 +29,6 @@
 - [x] Verify quantity changes, reviewed amendments, totals and QR updates (38 tests and real typed interpretation; live noisy recordings remain unverified).
 
 # Outdoor vendor interface
-- [ ] Use permanent high-contrast light styling, Poppins and a deep-teal header.
-- [ ] Give every button a 64px minimum height and thick black tactile border.
-- [ ] Strengthen item names, quantities and prices, then verify phone, desktop, menu and settings views.
+- [x] Use permanent high-contrast light styling, Poppins and a deep-teal header.
+- [x] Give every button a 64px minimum height and thick black tactile border.
+- [x] Strengthen item names, quantities and prices, then verify phone, desktop, menu and settings views (3 tests passed; all visible buttons measured at least 64px with 4px black borders and no horizontal overflow).
