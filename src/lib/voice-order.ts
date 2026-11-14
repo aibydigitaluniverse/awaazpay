@@ -4,7 +4,7 @@ import type { Line, MenuItem } from "./parse-order";
 
 export const voiceMenuSchema = z.array(z.object({
   id: z.string().min(1).max(100), name: z.string().min(1).max(100),
-  rate: z.number().positive().finite(), unit: z.enum(UNITS).optional(),
+  rate: z.number().positive().finite(), unit: z.enum(UNITS).default("unit"),
 })).min(1).max(100);
 export const interpretedOrderSchema = z.object({
   items: z.array(z.object({ id: z.string(), qty: z.number().positive().finite(), unit: z.enum(UNITS) })).max(100),
