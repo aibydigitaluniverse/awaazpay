@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Settings, CheckCircle2, Trash2, Plus, Minus, X, RotateCcw } from "lucide-react";
 import { type Line, type MenuItem } from "@/lib/parse-order";
 import { VoiceOrder } from "@/components/voice-order";
 import { nextOrderNumber } from "@/lib/order-session";
 import { Button } from "@/components/ui/button";
+import { UpiSettings } from "@/components/upi-settings";
+import { paymentUri, UPI_STORAGE_KEY } from "@/lib/upi";
 import {
   UNITS,
   UNIT_LABELS,
@@ -36,10 +38,17 @@ export const Route = createFileRoute("/")({
   component: App,
 });
 
-const UPI_ID = "bolibill@upi";
 const VENDOR = "BoliBill Stall";
 
 function App() {
+  const [upiId, setUpiId] = useState("");
+  useEffect(() => {
+    try {
+      setUpiId(localStorage.getItem(UPI_STORAGE_KEY) ?? "");
+    } catch {
+      // Storage may be disabled; keep payment QR hidden until settings can be saved.
+    }
+  }, []);
   const [menu, setMenu] = useState<MenuItem[]>([
     { id: "1", name: "Chai", rate: 10, unit: "cup" },
     { id: "2", name: "Samosa", rate: 15, unit: "plate" },
@@ -103,7 +112,7 @@ function App() {
     setTranscript(text);
   }
 
-  const upi = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(VENDOR)}&am=${total.toFixed(2)}&cu=INR&tn=${encodeURIComponent("Order " + orderNo)}`;
+  const upi = paymentUri(upiId, VENDOR, total, orderNo);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -111,6 +120,8 @@ function App() {
         <h1 className="text-3xl font-black">
           Boli<span className="text-accent">Bill</span>
         </h1>
+        <div className="flex items-center gap-2">
+        <UpiSettings upiId={upiId} onSave={setUpiId} />
         <Button
           onClick={() => setView(view === "pos" ? "menu" : "pos")}
           className="flex h-auto items-center gap-2 rounded-xl bg-primary-foreground/15 px-4 py-3 text-lg font-bold"
@@ -125,6 +136,7 @@ function App() {
             </>
           )}
         </Button>
+        </div>
       </header>
 
       <main className="mx-auto max-w-5xl p-4 md:p-6">
@@ -167,6 +179,11 @@ function App() {
                     <RotateCcw /> New order
                   </Button>
                 </div>
+              )}
+              {!upi && (
+                <p role="status" className="mb-4 rounded-lg border-2 border-border bg-muted p-3 font-bold">
+                  Please set your UPI ID in Settings to generate a QR code.
+                </p>
               )}
               {!lines.length ? (
                 <div className="flex min-h-64 items-center justify-center text-center text-xl text-muted-foreground">
@@ -224,12 +241,14 @@ function App() {
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-4">
-                      <div className="rounded-2xl bg-card p-4">
-                        <QRCodeSVG value={upi} size={220} level="M" />
-                      </div>
-                      <p className="text-center text-sm text-muted-foreground">
-                        Scan to pay ₹{formatMoney(total)} via any UPI app
-                      </p>
+                      {upi && <>
+                        <div className="rounded-2xl bg-card p-4" aria-label="UPI payment QR code">
+                          <QRCodeSVG value={upi} size={220} level="M" />
+                        </div>
+                        <p className="text-center text-sm text-muted-foreground">
+                          Scan to pay ₹{formatMoney(total)} via any UPI app
+                        </p>
+                      </>}
                       <Button
                         onClick={markPaid}
                         className="h-auto w-full whitespace-normal rounded-2xl bg-success p-5 text-xl font-black text-success-foreground shadow-[0_6px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none"
