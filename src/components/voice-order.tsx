@@ -91,9 +91,9 @@ export function VoiceOrder({ menu, onConfirm }: { menu: MenuItem[]; onConfirm: (
           {LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
         </select>
       </label>
-      <Button onClick={start} disabled={busy || !menu.length} aria-label={recording ? "Stop recording" : "Start recording"} aria-pressed={recording}
+      <Button variant={recording ? "destructive" : "secondary"} onClick={start} disabled={busy || !menu.length} aria-label={recording ? "Stop recording" : "Start recording"} aria-pressed={recording}
         className={`flex size-40 rounded-full [&_svg]:size-20 shadow-[0_8px_0_0_var(--foreground)] active:translate-y-1 ${recording ? "bg-destructive text-destructive-foreground ring-4 ring-destructive/30" : "bg-accent text-accent-foreground"}`}>
-        {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : recording ? <Square fill="currentColor" /> : <Mic />}
+        {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : recording ? <Square fill="currentColor" className="text-destructive-foreground" /> : <Mic />}
       </Button>
       <div role="status" aria-live="polite" className="text-center">
         <p className="text-2xl font-black">{state === "starting" ? "Opening microphone…" : state === "processing" ? "Understanding order…" : recording ? "Listening now" : state === "review" ? "Check order" : "Start recording"}</p>
