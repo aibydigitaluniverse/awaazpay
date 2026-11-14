@@ -41,4 +41,4 @@
 # Outdoor bill and payment feedback
 - [x] Enlarge the total and show a 250px QR with a white surface and thick black border.
 - [x] Flash green once on simulated payment and replace the bill with a full-height paid panel.
-- [ ] Verify payment, reopening, new orders and phone/desktop layouts.
+- [x] Verify payment, reopening, new orders and phone/desktop layouts (6 tests passed; 250px QR, 60px totals, green flash and same-order reopening checked at 1280px, 390px and 320px without overflow).
