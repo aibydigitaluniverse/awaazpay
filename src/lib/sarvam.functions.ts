@@ -24,11 +24,15 @@ export const transcribeSarvam = createServerFn({ method: "POST" })
         body: form,
         signal: AbortSignal.timeout(60_000),
       });
-      if (!response.ok) throw new Error("Transcription request failed.");
+      if (!response.ok) {
+        console.error("Sarvam transcription rejected", response.status, await response.text());
+        throw new Error("Transcription request failed.");
+      }
       const result = z.object({ transcript: z.string().max(4000) }).parse(await response.json());
       if (!result.transcript.trim()) throw new Error("No speech received.");
       return result.transcript;
-    } catch {
+    } catch (error) {
+      console.error("Sarvam transcription failed", error instanceof Error ? error.message : "Unknown error");
       throw new Error("Didn't catch that. Tap to try again, or type the order.");
     }
   });
