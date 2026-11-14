@@ -9,6 +9,6 @@
 - [x] Verify language interpretation, microphone error recovery and mobile flow (recorded English audio and typed Hindi/Tamil; real street-noise accuracy remains unverified).
 
 # Touch and conversational amendments
-- [ ] Add touch quantity steppers with immediate totals and QR updates.
-- [ ] Interpret add, remove, reduce and set-quantity commands against the active order, with review before applying.
-- [ ] Test amendments, conversions and the desktop/mobile billing flow.
+- [x] Add touch quantity steppers with immediate totals and QR updates.
+- [x] Interpret add, remove, reduce and set-quantity commands against the active order, with review before applying.
+- [x] Test amendments, conversions and the desktop/mobile billing flow (34 tests; English/Hindi typed amendments verified; noisy spoken amendments remain unverified).
