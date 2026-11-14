@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Mic, Square, LoaderCircle, Check, RotateCcw } from "lucide-react";
 import { Button } from "./ui/button";
+import { cn } from "@/lib/utils";
 import { recognizeOrder } from "@/lib/voice-order.functions";
 import { transcribeSarvam } from "@/lib/sarvam.functions";
 import { LANGUAGES } from "@/lib/voice-order";
@@ -103,12 +104,14 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
           {LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
         </select>
       </label>
-      <Button variant={recording ? "destructive" : "secondary"} onClick={start} disabled={busy || !menu.length} aria-label={recording ? "Stop recording" : "Start recording"} aria-pressed={recording}
-        className={`flex size-40 rounded-full [&_svg]:size-20 shadow-[0_8px_0_0_var(--foreground)] active:translate-y-1 ${recording ? "bg-destructive text-destructive-foreground ring-4 ring-destructive/30" : "bg-accent text-accent-foreground"}`}>
-        {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : recording ? <Square fill="currentColor" className="text-destructive-foreground" /> : <Mic />}
+      <Button variant="default" onClick={start} disabled={busy || !menu.length} aria-label={recording ? "Stop recording" : "Start recording"} aria-pressed={recording}
+        className={cn("flex min-h-56 w-full flex-col items-center justify-center gap-3 rounded-3xl p-5 text-3xl font-black tracking-wide shadow-[0_8px_0_0_var(--foreground)] active:translate-y-1 sm:min-h-64 [&_svg]:size-24",
+          recording ? "bg-destructive text-destructive-foreground ring-4 ring-destructive/40 motion-safe:animate-pulse" : "bg-saffron text-saffron-foreground")}>
+        {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : recording ? <Square fill="currentColor" /> : <Mic />}
+        {busy ? "PROCESSING…" : recording ? "LISTENING..." : "TAP TO SPEAK"}
       </Button>
       <div role="status" aria-live="polite" className="text-center">
-        <p className="text-2xl font-black">{state === "starting" ? "Opening microphone…" : state === "transcribing" ? "Processing audio..." : state === "processing" ? "Understanding order…" : recording ? "Listening now" : state === "review" ? "Check order" : "Start recording"}</p>
+        <p className="text-2xl font-black">{state === "starting" ? "Opening microphone…" : state === "transcribing" ? "Processing audio..." : state === "processing" ? "Understanding order…" : recording ? "Tap the big button to stop" : state === "review" ? "Check order" : "Tap to speak the order"}</p>
         {recording && <p className="text-xl font-black tabular-nums">{seconds}s · Stop recording</p>}
       </div>
       {error && <p role="alert" className="w-full rounded-lg bg-destructive/10 p-3 font-bold text-destructive">{error}</p>}

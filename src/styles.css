@@ -42,6 +42,8 @@
   --color-chart-5: var(--chart-5);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-saffron: var(--saffron);
+  --color-saffron-foreground: var(--saffron-foreground);
   --font-sans: "Poppins", system-ui, sans-serif;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -71,6 +73,8 @@
   --accent-foreground: oklch(0 0 0);
   --success: oklch(0.48 0.14 150);
   --success-foreground: oklch(0.99 0 0);
+  --saffron: oklch(0.705 0.213 47.6);
+  --saffron-foreground: oklch(0 0 0);
   --destructive: oklch(0.5 0.22 27.325);
   --destructive-foreground: oklch(0.99 0 0);
   --border: oklch(0.72 0.015 247.839);
