@@ -6,7 +6,7 @@
 # Sarvam Hinglish transcription
 - [x] Add a secure Sarvam audio proxy using the configured secret, saaras:v3 and codemix.
 - [x] Connect recording to Sarvam, retain menu-grounded parsing and review, and show audio processing status.
-- [ ] Run focused tests and verify recorded audio through review and billing.
+- [x] Run focused tests and verify recorded audio through review and billing (22 tests; real Sarvam English recording produced ₹35 on desktop and phone; noisy Hinglish remains unverified).
 
 # Clear multilingual voice orders
 - [x] Replace unclear one-shot listening with explicit start/stop recording and visible states.
