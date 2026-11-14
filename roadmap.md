@@ -7,3 +7,8 @@
 - [x] Replace unclear one-shot listening with explicit start/stop recording and visible states.
 - [x] Recognize Hindi, English and regional-language orders with menu-grounded interpretation and review before billing.
 - [x] Verify language interpretation, microphone error recovery and mobile flow (recorded English audio and typed Hindi/Tamil; real street-noise accuracy remains unverified).
+
+# Touch and conversational amendments
+- [x] Add touch quantity steppers with immediate totals and QR updates.
+- [x] Interpret add, remove, reduce and set-quantity commands against the active order, with review before applying.
+- [x] Test amendments, conversions and the desktop/mobile billing flow (34 tests; English/Hindi typed amendments verified; noisy spoken amendments remain unverified).

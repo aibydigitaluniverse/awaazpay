@@ -17,6 +17,12 @@ export function convertQuantity(qty: number, from: Unit, to: Unit): number {
 export function formatQuantity(qty: number): string {
   return Number(qty.toFixed(6)).toString();
 }
+export function quantityStep(unit: Unit): number {
+  return unit === "g" || unit === "ml" ? 50 : unit === "kg" || unit === "l" ? 0.25 : 1;
+}
+export function steppedQuantity(qty: number, unit: Unit, direction: 1 | -1): number {
+  return Number((qty + direction * quantityStep(unit)).toFixed(6));
+}
 export function lineAmount(qty: number, rate: number): number {
   return Math.round((qty * rate + Number.EPSILON) * 100) / 100;
 }
