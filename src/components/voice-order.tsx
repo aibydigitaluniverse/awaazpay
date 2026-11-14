@@ -8,7 +8,7 @@ import type { Line, MenuItem } from "@/lib/parse-order";
 import { formatMoney, formatQuantity, lineAmount, UNIT_LABELS } from "@/lib/units";
 
 type State = "idle" | "starting" | "recording" | "processing" | "review";
-export function VoiceOrder({ menu, onConfirm }: { menu: MenuItem[]; onConfirm: (lines: Line[], transcript: string) => void }) {
+export function VoiceOrder({ menu, current = [], onConfirm }: { menu: MenuItem[]; current?: Line[]; onConfirm: (lines: Line[], transcript: string) => void }) {
   const recognize = useServerFn(recognizeOrder);
   const [state, setState] = useState<State>("idle");
   const [language, setLanguage] = useState("auto");
@@ -16,6 +16,7 @@ export function VoiceOrder({ menu, onConfirm }: { menu: MenuItem[]; onConfirm: (
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [draft, setDraft] = useState<Line[]>([]);
+  const [draftReady, setDraftReady] = useState(false);
   const [unclear, setUnclear] = useState<string[]>([]);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -34,16 +35,17 @@ export function VoiceOrder({ menu, onConfirm }: { menu: MenuItem[]; onConfirm: (
   useEffect(() => { if (seconds >= 45 && recorder.current?.state === "recording") recorder.current.stop(); }, [seconds]);
 
   async function interpret(audio?: Blob) {
-    setState("processing"); setError(""); setDraft([]); setUnclear([]);
+    setState("processing"); setError(""); setDraft([]); setDraftReady(false); setUnclear([]);
     const form = new FormData();
     form.set("menu", JSON.stringify(menu)); form.set("language", language);
+    form.set("current", JSON.stringify(current.map((l) => ({ id: l.item.id, qty: l.qty, unit: l.item.unit ?? "unit" }))));
     if (audio) form.set("audio", audio, audio.type.includes("mp4") ? "order.m4a" : "order.webm");
     else form.set("text", text);
     try {
       const result = await recognize({ data: form });
       if (!mounted.current) return;
       setText(result.transcript); setDraft(result.lines); setUnclear(result.unclear);
-      setError(result.error || (!result.lines.length ? "No clear menu items heard. Please check the words or record again." : ""));
+      setDraftReady(!result.error); setError(result.error);
       setState("review");
     } catch {
       if (mounted.current) { setError("Voice service unavailable. Try again or add items manually."); setState("review"); }
@@ -55,7 +57,7 @@ export function VoiceOrder({ menu, onConfirm }: { menu: MenuItem[]; onConfirm: (
     setError(""); setState("starting"); starting.current = true;
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") throw new Error("unsupported");
-      speechSynthesis.cancel();
+      window.speechSynthesis?.cancel();
       const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       if (!mounted.current) { media.getTracks().forEach((t) => t.stop()); return; }
       stream.current = media;
@@ -72,7 +74,7 @@ export function VoiceOrder({ menu, onConfirm }: { menu: MenuItem[]; onConfirm: (
         void interpret(audio);
       };
       rec.onerror = () => { rec.onstop = null; if (rec.state !== "inactive") rec.stop(); media.getTracks().forEach((t) => t.stop()); setState("idle"); setError("Recording interrupted. Please try again."); };
-      rec.start(); setSeconds(0); setText(""); setDraft([]); setUnclear([]); setState("recording");
+       rec.start(); setSeconds(0); setText(""); setDraft([]); setDraftReady(false); setUnclear([]); setState("recording");
     } catch (e) {
       stream.current?.getTracks().forEach((t) => t.stop());
       if (mounted.current) {
@@ -101,13 +103,15 @@ export function VoiceOrder({ menu, onConfirm }: { menu: MenuItem[]; onConfirm: (
       </div>
       {error && <p role="alert" className="w-full rounded-lg bg-destructive/10 p-3 font-bold text-destructive">{error}</p>}
       {!recording && !busy && <div className="w-full space-y-3">
-        <textarea aria-label="Order words" value={text} onChange={(e) => { setText(e.target.value); setDraft([]); setUnclear([]); }} rows={2} placeholder="Order words" className="w-full resize-y rounded-lg border-2 border-foreground bg-background p-3 text-lg" />
+        <textarea aria-label="Order words" value={text} onChange={(e) => { setText(e.target.value); setDraft([]); setDraftReady(false); setUnclear([]); }} rows={2} placeholder={current.length ? "Order changes" : "Order words"} className="w-full resize-y rounded-lg border-2 border-foreground bg-background p-3 text-lg" />
         <Button variant="secondary" onClick={() => void interpret()} disabled={!text.trim() || !menu.length} className="h-12 w-full text-lg"><Check /> Check words</Button>
       </div>}
       {unclear.length > 0 && <ul role="alert" className="w-full space-y-1 rounded-lg bg-destructive/10 p-3 text-destructive">{unclear.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
-      {draft.length > 0 && <div className="w-full space-y-3 border-t-2 border-border pt-3">
+      {draftReady && <div className="w-full space-y-3 border-t-2 border-border pt-3">
+        {!draft.length && <p className="text-lg font-bold">Remove all items from this order?</p>}
         <ul className="divide-y divide-border">{draft.map((l) => <li key={l.item.id} className="flex justify-between gap-3 py-2 text-lg"><span>{formatQuantity(l.qty)} {UNIT_LABELS[l.item.unit ?? "unit"]} × {l.item.name}</span><span className="shrink-0 font-bold">₹{formatMoney(lineAmount(l.qty, l.item.rate))}</span></li>)}</ul>
-        <Button disabled={unclear.length > 0} onClick={() => { onConfirm(draft, text); setDraft([]); setText(""); setState("idle"); }} className="h-14 w-full text-xl font-bold"><Check /> Confirm order</Button>
+        <p className="flex justify-between text-xl font-black"><span>TOTAL</span><span>₹{formatMoney(draft.reduce((sum, l) => sum + lineAmount(l.qty, l.item.rate), 0))}</span></p>
+        <Button disabled={unclear.length > 0} onClick={() => { onConfirm(draft, text); setDraft([]); setDraftReady(false); setText(""); setState("idle"); }} className="h-14 w-full text-xl font-bold"><Check /> {current.length ? "Confirm changes" : "Confirm order"}</Button>
       </div>}
       {state === "review" && <Button variant="ghost" onClick={start} className="h-12 text-lg"><RotateCcw /> Record again</Button>}
     </div>

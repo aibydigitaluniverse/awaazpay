@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Settings, CheckCircle2, Trash2, Plus, X, RotateCcw } from "lucide-react";
+import { Settings, CheckCircle2, Trash2, Plus, Minus, X, RotateCcw } from "lucide-react";
 import { type Line, type MenuItem } from "@/lib/parse-order";
 import { VoiceOrder } from "@/components/voice-order";
 import { Button } from "@/components/ui/button";
-import { UNITS, UNIT_LABELS, compatibleUnits, convertQuantity, formatQuantity, formatMoney, lineAmount, type Unit } from "@/lib/units";
+import { UNITS, UNIT_LABELS, compatibleUnits, convertQuantity, formatQuantity, formatMoney, lineAmount, quantityStep, steppedQuantity, type Unit } from "@/lib/units";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -64,8 +64,9 @@ function App() {
         {view === "menu" ? <MenuEditor menu={menu} setMenu={setMenu} /> : (
           <div className="grid gap-6 md:grid-cols-2">
             <section className="space-y-5">
-              <VoiceOrder menu={menu} onConfirm={(parsed, text) => {
-                setLines(parsed); setTranscript(text); setPaid(false); setOrderNo((n) => n + 1);
+              <VoiceOrder key={JSON.stringify([lines, paid, orderNo])} menu={[...menu.filter((m) => !lines.some((l) => l.item.id === m.id)), ...lines.map((l) => l.item)]} current={paid ? [] : lines} onConfirm={(parsed, text) => {
+                if ((!lines.length || paid) && parsed.length) setOrderNo((n) => n + 1);
+                setLines(parsed); setTranscript(text); setPaid(false);
               }} />
               <QuickAdd menu={menu} onAdd={(item, qty) => {
                 if (!lines.length || paid) { setOrderNo((n) => n + 1); setPaid(false); }
@@ -138,13 +139,20 @@ function QuantityControl({ item, qty, onChange, disabled = false }: { item: Menu
   const displayed = formatQuantity(convertQuantity(qty, pricingUnit, activeUnit));
   const [draft, setDraft] = useState<string | null>(null);
   const invalid = draft !== null && (!(Number(draft) > 0) || !Number.isFinite(Number(draft)));
+  const displayQty = convertQuantity(qty, pricingUnit, activeUnit);
+  const step = (direction: 1 | -1) => {
+    setDraft(null);
+    onChange(convertQuantity(steppedQuantity(displayQty, activeUnit, direction), activeUnit, pricingUnit));
+  };
   return (
     <div className="min-w-0 flex-1">
-      <div className="flex gap-2">
+      <div className="grid grid-cols-[3rem_minmax(0,1fr)_3rem] gap-2">
+        <Button variant="secondary" size="icon" className="size-12 border-2 border-foreground" aria-label={`Decrease ${item.name}`} title={`Decrease by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`} disabled={disabled || steppedQuantity(displayQty, activeUnit, -1) <= 0} onClick={() => step(-1)}><Minus /></Button>
         <input type="number" min="0.000001" step="any" inputMode="decimal" aria-label={`Quantity for ${item.name}`} disabled={disabled} value={draft ?? displayed}
           onChange={(e) => { const value = e.target.value; setDraft(value); const n = Number(value); if (n > 0 && Number.isFinite(n)) onChange(convertQuantity(n, activeUnit, pricingUnit)); }}
-          onBlur={() => setDraft(null)} aria-invalid={invalid} className="h-12 w-24 min-w-0 flex-1 rounded-lg border-2 border-foreground bg-background px-3 text-xl tabular-nums disabled:opacity-60" />
-        <select aria-label={`Quantity unit for ${item.name}`} disabled={disabled} value={activeUnit} onChange={(e) => { setUnit(e.target.value as Unit); setDraft(null); }} className="h-12 rounded-lg border-2 border-foreground bg-background px-2 text-lg disabled:opacity-60">
+           onBlur={() => setDraft(null)} aria-invalid={invalid} className="h-12 w-full min-w-0 rounded-lg border-2 border-foreground bg-background px-2 text-center text-xl tabular-nums disabled:opacity-60" />
+        <Button variant="secondary" size="icon" className="size-12 border-2 border-foreground" aria-label={`Increase ${item.name}`} title={`Increase by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`} disabled={disabled} onClick={() => step(1)}><Plus /></Button>
+        <select aria-label={`Quantity unit for ${item.name}`} disabled={disabled} value={activeUnit} onChange={(e) => { setUnit(e.target.value as Unit); setDraft(null); }} className="col-span-3 h-12 w-full rounded-lg border-2 border-foreground bg-background px-2 text-lg disabled:opacity-60">
           {compatibleUnits(pricingUnit).map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
         </select>
       </div>
