@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Mic, Settings, CheckCircle2, Trash2, Plus, X, RotateCcw } from "lucide-react";
-import { parseOrder, type Line, type MenuItem } from "@/lib/parse-order";
+import { Settings, CheckCircle2, Trash2, Plus, X, RotateCcw } from "lucide-react";
+import { type Line, type MenuItem } from "@/lib/parse-order";
+import { VoiceOrder } from "@/components/voice-order";
 import { Button } from "@/components/ui/button";
 import { UNITS, UNIT_LABELS, compatibleUnits, convertQuantity, formatQuantity, formatMoney, lineAmount, type Unit } from "@/lib/units";
 
@@ -30,43 +31,12 @@ function App() {
     { id: "3", name: "Vada Pav", rate: 20, unit: "pcs" },
   ]);
   const [view, setView] = useState<"pos" | "menu">("pos");
-  const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState("");
-  const [error, setError] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [orderNo, setOrderNo] = useState(0);
   const [paid, setPaid] = useState(false);
-  const recRef = useRef<any>(null);
 
   const total = lines.reduce((s, l) => s + lineAmount(l.qty, l.item.rate), 0);
-
-  useEffect(() => () => recRef.current?.abort?.(), []);
-
-  function listen() {
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) { setError("Voice not supported in this browser. Try Chrome."); return; }
-    setError(""); setTranscript("");
-    const rec = new SR();
-    rec.lang = "en-IN"; rec.interimResults = false; rec.maxAlternatives = 1;
-    let got = false;
-    rec.onresult = (e: any) => {
-      got = true;
-      const text = String(e.results[0][0].transcript);
-      setTranscript(text);
-      try {
-        const parsed = parseOrder(text, menu);
-        if (!parsed.length) { setError("Didn't catch that, tap to try again"); return; }
-        setLines(parsed); setPaid(false); setOrderNo((n) => n + 1);
-      } catch (error) {
-        setError(error instanceof Error ? error.message : "Didn't catch that, tap to try again");
-      }
-    };
-    rec.onerror = () => setError("Didn't catch that, tap to try again");
-    rec.onend = () => { setListening(false); if (!got) setError((e) => e || "Didn't catch that, tap to try again"); };
-    recRef.current = rec;
-    setListening(true);
-    rec.start();
-  }
 
   function markPaid() {
     setPaid(true);
@@ -77,7 +47,7 @@ function App() {
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }
 
-  function newOrder() { setLines([]); setTranscript(""); setPaid(false); setError(""); }
+  function newOrder() { setLines([]); setTranscript(""); setPaid(false); }
 
   const upi = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(VENDOR)}&am=${total.toFixed(2)}&cu=INR&tn=${encodeURIComponent("Order " + orderNo)}`;
 
@@ -94,16 +64,9 @@ function App() {
         {view === "menu" ? <MenuEditor menu={menu} setMenu={setMenu} /> : (
           <div className="grid gap-6 md:grid-cols-2">
             <section className="space-y-5">
-              <div className="flex flex-col items-center gap-4 rounded-3xl border-4 border-foreground bg-card p-6">
-                <Button onClick={listen} disabled={listening} aria-label="Speak order"
-                  className={`flex size-44 [&_svg]:size-24 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-[0_8px_0_0_var(--foreground)] transition active:translate-y-2 active:shadow-none ${listening ? "animate-pulse ring-8 ring-accent/40" : ""}`}>
-                  <Mic className="size-24" strokeWidth={2.5} />
-                </Button>
-                <p className="text-2xl font-black">{listening ? "Listening…" : "Tap & speak order"}</p>
-                <p className="text-center text-muted-foreground">e.g. "5 cup chai and 2 plate samosa"</p>
-                {transcript && <p className="w-full rounded-xl bg-muted p-3 text-center text-lg italic">"{transcript}"</p>}
-                {error && <Button onClick={listen} className="h-auto w-full whitespace-normal rounded-xl bg-destructive p-4 text-xl font-bold text-destructive-foreground">{error}</Button>}
-              </div>
+              <VoiceOrder menu={menu} onConfirm={(parsed, text) => {
+                setLines(parsed); setTranscript(text); setPaid(false); setOrderNo((n) => n + 1);
+              }} />
               <QuickAdd menu={menu} onAdd={(item, qty) => {
                 if (!lines.length || paid) { setOrderNo((n) => n + 1); setPaid(false); }
                 setLines((ls) => {
@@ -138,6 +101,7 @@ function App() {
                       </li>
                     ))}
                   </ul>
+                  {transcript && <p className="rounded-lg bg-muted p-3 text-muted-foreground">{transcript}</p>}
                   <div className="flex items-center justify-between rounded-xl bg-primary p-4 text-primary-foreground">
                     <span className="text-2xl font-bold">TOTAL</span>
                     <span className="text-4xl font-black tabular-nums">₹{formatMoney(total)}</span>
