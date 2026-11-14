@@ -99,7 +99,7 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
   return (
     <div className="flex flex-col items-center gap-4 rounded-3xl border-4 border-foreground bg-card p-5">
       <label className="w-full font-bold">Spoken language
-        <select value={language} disabled={busy || recording} onChange={(e) => setLanguage(e.target.value)} className="mt-1 h-12 w-full rounded-lg border-2 border-foreground bg-background px-2 text-lg">
+        <select value={language} disabled={busy || recording} onChange={(e) => setLanguage(e.target.value)} className="mt-1 h-16 w-full rounded-lg border-2 border-foreground bg-background px-2 text-lg font-bold">
           {LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
         </select>
       </label>
@@ -109,21 +109,21 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
       </Button>
       <div role="status" aria-live="polite" className="text-center">
         <p className="text-2xl font-black">{state === "starting" ? "Opening microphone…" : state === "transcribing" ? "Processing audio..." : state === "processing" ? "Understanding order…" : recording ? "Listening now" : state === "review" ? "Check order" : "Start recording"}</p>
-        {recording && <p className="text-xl font-bold tabular-nums">{seconds}s · Stop recording</p>}
+        {recording && <p className="text-xl font-black tabular-nums">{seconds}s · Stop recording</p>}
       </div>
       {error && <p role="alert" className="w-full rounded-lg bg-destructive/10 p-3 font-bold text-destructive">{error}</p>}
       {!recording && !busy && <div className="w-full space-y-3">
         <textarea aria-label="Order words" value={text} onChange={(e) => { setText(e.target.value); setDraft([]); setDraftReady(false); setUnclear([]); }} rows={2} placeholder={orderLabel ? `Changes to ${orderLabel}` : "Order words"} className="w-full resize-y rounded-lg border-2 border-foreground bg-background p-3 text-lg" />
-        <Button variant="secondary" onClick={() => void interpret()} disabled={!text.trim() || !menu.length} className="h-12 w-full text-lg"><Check /> Check words</Button>
+        <Button variant="secondary" onClick={() => void interpret()} disabled={!text.trim() || !menu.length} className="h-16 w-full text-lg font-black"><Check /> Check words</Button>
       </div>}
       {unclear.length > 0 && <ul role="alert" className="w-full space-y-1 rounded-lg bg-destructive/10 p-3 text-destructive">{unclear.map((warning, i) => <li key={i}>{warning}</li>)}</ul>}
       {draftReady && <div className="w-full space-y-3 border-t-2 border-border pt-3">
         {!draft.length && <p className="text-lg font-bold">Remove all items from this order?</p>}
-        <ul className="divide-y divide-border">{draft.map((l) => <li key={l.item.id} className="flex justify-between gap-3 py-2 text-lg"><span>{formatQuantity(l.qty)} {UNIT_LABELS[l.item.unit ?? "unit"]} × {l.item.name}</span><span className="shrink-0 font-bold">₹{formatMoney(lineAmount(l.qty, l.item.rate))}</span></li>)}</ul>
-        <p className="flex justify-between text-xl font-black"><span>TOTAL</span><span>₹{formatMoney(draft.reduce((sum, l) => sum + lineAmount(l.qty, l.item.rate), 0))}</span></p>
-        <Button disabled={unclear.length > 0} onClick={() => { onConfirm(draft, text); setDraft([]); setDraftReady(false); setText(""); setState("idle"); }} className="h-auto min-h-14 w-full whitespace-normal text-xl font-bold"><Check /> {orderLabel ? `Update ${orderLabel}` : "Confirm order"}</Button>
+        <ul className="divide-y divide-border">{draft.map((l) => <li key={l.item.id} className="flex justify-between gap-3 py-2 text-lg font-bold"><span>{formatQuantity(l.qty)} {UNIT_LABELS[l.item.unit ?? "unit"]} × <span className="font-black">{l.item.name}</span></span><span className="shrink-0 font-black tabular-nums">₹{formatMoney(lineAmount(l.qty, l.item.rate))}</span></li>)}</ul>
+        <p className="flex justify-between text-xl font-black tabular-nums"><span>TOTAL</span><span>₹{formatMoney(draft.reduce((sum, l) => sum + lineAmount(l.qty, l.item.rate), 0))}</span></p>
+        <Button disabled={unclear.length > 0} onClick={() => { onConfirm(draft, text); setDraft([]); setDraftReady(false); setText(""); setState("idle"); }} className="h-auto min-h-16 w-full whitespace-normal text-xl font-black"><Check /> {orderLabel ? `Update ${orderLabel}` : "Confirm order"}</Button>
       </div>}
-      {state === "review" && <Button variant="ghost" onClick={start} className="h-12 text-lg"><RotateCcw /> Record again</Button>}
+      {state === "review" && <Button variant="ghost" onClick={start} className="h-16 text-lg font-black"><RotateCcw /> Record again</Button>}
     </div>
   );
 }

@@ -116,15 +116,15 @@ function App() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="flex items-center justify-between bg-primary px-5 py-4 text-primary-foreground">
-        <h1 className="text-3xl font-black">
+      <header className="flex items-center justify-between border-b-4 border-foreground bg-primary px-4 py-4 text-primary-foreground sm:px-5">
+        <h1 className="text-2xl font-black sm:text-3xl">
           Boli<span className="text-accent">Bill</span>
         </h1>
         <div className="flex items-center gap-2">
         <UpiSettings upiId={upiId} onSave={setUpiId} />
         <Button
           onClick={() => setView(view === "pos" ? "menu" : "pos")}
-          className="flex h-auto items-center gap-2 rounded-xl bg-primary-foreground/15 px-4 py-3 text-lg font-bold"
+          className="flex h-16 items-center gap-2 rounded-xl bg-primary-foreground/15 px-3 py-3 text-lg font-black sm:px-4"
         >
           {view === "pos" ? (
             <>
@@ -175,7 +175,7 @@ function App() {
               {active && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-3xl font-black">Order #{orderNo}</h2>
-                  <Button variant="secondary" onClick={newOrder} className="h-12 font-bold">
+                  <Button variant="secondary" onClick={newOrder} className="h-16 text-lg font-black">
                     <RotateCcw /> New order
                   </Button>
                 </div>
@@ -195,10 +195,10 @@ function App() {
                     {lines.map((l) => (
                       <li key={l.item.id} className="space-y-2 py-3">
                         <div className="flex items-start justify-between gap-3 text-xl">
-                          <span className="min-w-0 break-words font-bold">{l.item.name}</span>
-                          <span className="shrink-0 tabular-nums">₹{formatMoney(lineAmount(l.qty, l.item.rate))}</span>
+                          <span className="min-w-0 break-words font-black">{l.item.name}</span>
+                          <span className="shrink-0 text-2xl font-black tabular-nums">₹{formatMoney(lineAmount(l.qty, l.item.rate))}</span>
                         </div>
-                        <p className="text-muted-foreground">
+                        <p className="font-bold text-muted-foreground">
                           ₹{formatMoney(l.item.rate)} / {UNIT_LABELS[l.item.unit ?? "unit"]}
                         </p>
                         <div className="flex items-center gap-2">
@@ -232,10 +232,10 @@ function App() {
                     <div className="flex flex-col items-center gap-2 rounded-2xl bg-success p-6 text-success-foreground">
                       <CheckCircle2 className="size-28" strokeWidth={2.5} />
                       <p className="text-4xl font-black">PAID</p>
-                      <p className="text-lg">
+                      <p className="text-xl font-black tabular-nums">
                         Order #{orderNo} · ₹{formatMoney(total)}
                       </p>
-                      <Button variant="secondary" onClick={() => setPaid(false)} className="h-12 text-lg font-bold">
+                      <Button variant="secondary" onClick={() => setPaid(false)} className="h-16 text-lg font-black">
                         <RotateCcw /> Amend order #{orderNo}
                       </Button>
                     </div>
@@ -245,8 +245,8 @@ function App() {
                         <div className="rounded-2xl bg-card p-4" aria-label="UPI payment QR code">
                           <QRCodeSVG value={upi} size={220} level="M" />
                         </div>
-                        <p className="text-center text-sm text-muted-foreground">
-                          Scan to pay ₹{formatMoney(total)} via any UPI app
+                        <p className="text-center text-base font-bold text-muted-foreground">
+                          Scan to pay <span className="font-black text-foreground">₹{formatMoney(total)}</span> via any UPI app
                         </p>
                       </>}
                       <Button
@@ -291,11 +291,11 @@ function QuantityControl({
   };
   return (
     <div className="min-w-0 flex-1">
-      <div className="grid grid-cols-[3rem_minmax(0,1fr)_3rem] gap-2">
+      <div className="grid grid-cols-[4rem_minmax(0,1fr)_4rem] gap-2">
         <Button
           variant="secondary"
           size="icon"
-          className="size-12 border-2 border-foreground [&_svg]:size-7"
+          className="size-16 border-4 border-foreground [&_svg]:size-8"
           aria-label={`Decrease ${item.name}`}
           title={`Decrease by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`}
           disabled={disabled || steppedQuantity(displayQty, activeUnit, -1) <= 0}
@@ -319,12 +319,12 @@ function QuantityControl({
           }}
           onBlur={() => setDraft(null)}
           aria-invalid={invalid}
-          className="h-12 w-full min-w-0 rounded-lg border-2 border-foreground bg-background px-2 text-center text-xl tabular-nums disabled:opacity-60"
+          className="h-16 w-full min-w-0 rounded-lg border-2 border-foreground bg-background px-2 text-center text-xl font-black tabular-nums disabled:opacity-60"
         />
         <Button
           variant="secondary"
           size="icon"
-          className="size-12 border-2 border-foreground [&_svg]:size-7"
+          className="size-16 border-4 border-foreground [&_svg]:size-8"
           aria-label={`Increase ${item.name}`}
           title={`Increase by ${quantityStep(activeUnit)} ${UNIT_LABELS[activeUnit]}`}
           disabled={disabled}
@@ -340,7 +340,7 @@ function QuantityControl({
             setUnit(e.target.value as Unit);
             setDraft(null);
           }}
-          className="col-span-3 h-12 w-full rounded-lg border-2 border-foreground bg-background px-2 text-lg disabled:opacity-60"
+          className="col-span-3 h-16 w-full rounded-lg border-2 border-foreground bg-background px-2 text-lg font-bold disabled:opacity-60"
         >
           {compatibleUnits(pricingUnit).map((u) => (
             <option key={u} value={u}>
@@ -373,9 +373,9 @@ function QuickAddItem({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem, qt
   const [qty, setQty] = useState(1);
   return (
     <div className="space-y-3 border-t-2 border-border py-3">
-      <p className="text-xl font-bold">
-        {item.name}{" "}
-        <span className="text-base text-muted-foreground">
+      <p className="flex flex-wrap items-baseline gap-x-2 text-xl font-black">
+        <span>{item.name}</span>
+        <span className="text-lg font-black text-foreground">
           ₹{formatMoney(item.rate)} / {UNIT_LABELS[item.unit ?? "unit"]}
         </span>
       </p>
@@ -384,12 +384,12 @@ function QuickAddItem({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem, qt
         <Button
           aria-label={`Add ${item.name}`}
           onClick={() => onAdd(item, qty)}
-          className="h-12 px-4 text-lg font-bold"
+          className="h-16 px-4 text-lg font-black"
         >
           <Plus /> Add
         </Button>
       </div>
-      <p className="font-bold">₹{formatMoney(lineAmount(qty, item.rate))}</p>
+      <p className="text-xl font-black tabular-nums">₹{formatMoney(lineAmount(qty, item.rate))}</p>
     </div>
   );
 }
@@ -400,7 +400,7 @@ function UnitSelect({ value, onChange, label }: { value: Unit; onChange: (unit: 
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value as Unit)}
-      className="h-12 max-w-full rounded-lg border-2 border-foreground bg-background px-3 text-lg"
+      className="h-16 max-w-full rounded-lg border-2 border-foreground bg-background px-3 text-lg font-bold"
     >
       {UNITS.map((u) => (
         <option key={u} value={u}>
@@ -444,7 +444,7 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Tomato"
-            className="mt-1 h-12 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl"
+            className="mt-1 h-16 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl font-bold"
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
@@ -459,7 +459,7 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
               onChange={(e) => setRate(e.target.value)}
               placeholder="₹"
               inputMode="decimal"
-              className="mt-1 h-12 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl"
+              className="mt-1 h-16 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl font-black tabular-nums"
             />
           </label>
           <label className="flex min-w-0 flex-col gap-1 font-bold">
@@ -472,7 +472,7 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
             {error}
           </p>
         )}
-        <Button type="submit" className="h-12 w-full text-lg font-bold">
+        <Button type="submit" className="h-16 w-full text-lg font-black">
           <Plus /> Add item
         </Button>
       </form>
@@ -480,7 +480,7 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
         {menu.map((m) => (
           <li key={m.id} className="space-y-2 py-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="min-w-0 break-words text-xl font-bold">{m.name}</span>
+              <span className="min-w-0 break-words text-xl font-black">{m.name}</span>
               <Button
                 variant="ghost"
                 size="icon"
@@ -491,7 +491,7 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
               </Button>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xl font-bold">₹</span>
+              <span className="text-xl font-black">₹</span>
               <input
                 type="number"
                 min="0.01"
@@ -505,7 +505,7 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
                     setMenu((items) => items.map((item) => (item.id === m.id ? { ...item, rate } : item)));
                   else e.target.value = String(m.rate);
                 }}
-                className="h-12 w-24 min-w-0 flex-1 rounded-lg border-2 border-foreground bg-background px-3 text-xl"
+                className="h-16 w-24 min-w-0 flex-1 rounded-lg border-2 border-foreground bg-background px-3 text-xl font-black tabular-nums"
               />
               <span className="font-bold">per</span>
               <UnitSelect
