@@ -143,7 +143,7 @@ function App() {
         {view === "menu" ? (
           <MenuEditor menu={menu} setMenu={setMenu} />
         ) : (
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
             <section className={`space-y-5 ${active ? "order-2 md:order-1" : ""}`}>
               {!paid && (
                 <>
@@ -361,36 +361,30 @@ function QuantityControl({
 function QuickAdd({ menu, onAdd }: { menu: MenuItem[]; onAdd: (m: MenuItem, qty: number) => void }) {
   return (
     <div className="space-y-3">
-      <h2 className="text-xl font-black">Add items</h2>
-      {menu.map((item) => (
-        <QuickAddItem key={item.id} item={item} onAdd={onAdd} />
-      ))}
+      <h2 className="text-xl font-black">Quick add — tap a key</h2>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {menu.map((item) => (
+          <QuickAddKey key={item.id} item={item} onAdd={onAdd} />
+        ))}
+      </div>
     </div>
   );
 }
 
-function QuickAddItem({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem, qty: number) => void }) {
-  const [qty, setQty] = useState(1);
+function QuickAddKey({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem, qty: number) => void }) {
   return (
-    <div className="space-y-3 border-t-2 border-border py-3">
-      <p className="flex flex-wrap items-baseline gap-x-2 text-xl font-black">
-        <span>{item.name}</span>
-        <span className="text-lg font-black text-foreground">
-          ₹{formatMoney(item.rate)} / {UNIT_LABELS[item.unit ?? "unit"]}
-        </span>
-      </p>
-      <div className="flex flex-wrap items-start gap-2">
-        <QuantityControl item={item} qty={qty} onChange={setQty} />
-        <Button
-          aria-label={`Add ${item.name}`}
-          onClick={() => onAdd(item, qty)}
-          className="h-16 px-4 text-lg font-black"
-        >
-          <Plus /> Add
-        </Button>
-      </div>
-      <p className="text-xl font-black tabular-nums">₹{formatMoney(lineAmount(qty, item.rate))}</p>
-    </div>
+    <Button
+      aria-label={`Add ${item.name}`}
+      onClick={() => onAdd(item, 1)}
+      className="flex h-auto min-h-32 w-full flex-col items-start justify-between gap-1 rounded-2xl bg-card p-4 text-left whitespace-normal shadow-[0_6px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none [&_svg]:size-8"
+    >
+      <span className="flex w-full items-start justify-between gap-1 text-xl font-black leading-tight">
+        <span className="min-w-0 break-words">{item.name}</span>
+        <Plus strokeWidth={3} className="shrink-0 text-primary" />
+      </span>
+      <span className="text-2xl font-black tabular-nums">₹{formatMoney(item.rate)}</span>
+      <span className="text-sm font-bold text-muted-foreground">per {UNIT_LABELS[item.unit ?? "unit"]}</span>
+    </Button>
   );
 }
 
