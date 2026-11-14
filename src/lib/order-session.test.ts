@@ -18,3 +18,18 @@ describe("order identity", () => {
     expect(nextOrderNumber(7, false, false)).toBe(7);
   });
 });
+
+describe("item key taps", () => {
+  it("adds one cup per tap instead of doubling the bill", () => {
+    const once = billAfterAdd([], chai, 1);
+    const twice = billAfterAdd(once, chai, 1);
+    expect(twice.map((l) => l.qty)).toEqual([2]);
+    expect(twice.reduce((sum, l) => sum + l.qty * l.item.rate, 0)).toBe(20);
+  });
+  it("keeps other items and leaves the previous bill untouched", () => {
+    const start: Line[] = [{ item: chai, qty: 3 }, { item: samosa, qty: 1 }];
+    const next = billAfterAdd(start, chai, 1);
+    expect(next.map((l) => [l.item.id, l.qty])).toEqual([["1", 4], ["2", 1]]);
+    expect(start.map((l) => l.qty)).toEqual([3, 1]);
+  });
+});
