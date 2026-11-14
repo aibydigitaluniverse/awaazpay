@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { nextOrderNumber } from "./order-session";
+import { billAfterAdd, nextOrderNumber } from "./order-session";
+import type { Line, MenuItem } from "./parse-order";
+
+const chai: MenuItem = { id: "1", name: "Chai", rate: 10, unit: "cup" };
+const samosa: MenuItem = { id: "2", name: "Samosa", rate: 15, unit: "plate" };
 
 describe("order identity", () => {
   it("keeps amendments on the same order", () => {
