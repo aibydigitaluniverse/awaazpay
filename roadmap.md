@@ -32,3 +32,8 @@
 - [x] Use permanent high-contrast light styling, Poppins and a deep-teal header.
 - [x] Give every button a 64px minimum height and thick black tactile border.
 - [x] Strengthen item names, quantities and prices, then verify phone, desktop, menu and settings views (3 tests passed; all visible buttons measured at least 64px with 4px black borders and no horizontal overflow).
+
+# Massive speak button and keypad quick add
+- [x] Make the record control a full-width saffron panel reading TAP TO SPEAK with a large microphone icon.
+- [x] Flash the button with a solid red halo and LISTENING... text while recording.
+- [x] Show quick-add items as a chunky key grid that adds one unit per tap, then verify counting, totals and both viewports (24 tests; taps gave ₹10/₹20/₹30 and a reviewed "one more chai" kept Order #1 at ₹55).
