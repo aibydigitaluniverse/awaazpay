@@ -14,7 +14,9 @@ export const transcribeSarvam = createServerFn({ method: "POST" })
     const key = process.env['SARVAM_API_KEY'];
     if (!key) throw new Error("Sarvam transcription is not configured yet.");
     const form = new FormData();
-    form.set("file", file, file.name);
+    // Sarvam rejects codec parameters in the multipart MIME type.
+    const type = file.type.split(";")[0] ?? "audio/webm";
+    form.set("file", new Blob([file], { type }), file.name);
     form.set("model", "saaras:v3");
     form.set("mode", "codemix");
     try {
@@ -25,7 +27,7 @@ export const transcribeSarvam = createServerFn({ method: "POST" })
         signal: AbortSignal.timeout(60_000),
       });
       if (!response.ok) {
-        console.error("Sarvam transcription rejected", response.status, await response.text());
+        console.error("Sarvam transcription rejected", response.status);
         throw new Error("Transcription request failed.");
       }
       const result = z.object({ transcript: z.string().max(4000) }).parse(await response.json());

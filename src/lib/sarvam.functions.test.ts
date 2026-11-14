@@ -25,7 +25,7 @@ describe("Sarvam transcription proxy", () => {
     vi.stubEnv("SARVAM_API_KEY", "test-only-key");
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ transcript: "do chai aur one samosa" })));
     vi.stubGlobal("fetch", fetchMock);
-    expect(await transcribeSarvam({ data: recording() })).toBe("do chai aur one samosa");
+    expect(await transcribeSarvam({ data: recording("audio/webm;codecs=opus") })).toBe("do chai aur one samosa");
     const [url, request] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe("https://api.sarvam.ai/speech-to-text");
     expect(request.method).toBe("POST");
@@ -33,6 +33,7 @@ describe("Sarvam transcription proxy", () => {
     expect(request.body.get("model")).toBe("saaras:v3");
     expect(request.body.get("mode")).toBe("codemix");
     expect(request.body.get("file").size).toBe(200);
+    expect(request.body.get("file").type).toBe("audio/webm");
   });
 
   it("rejects unsupported audio before sending it", async () => {
