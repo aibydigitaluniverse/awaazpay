@@ -4,6 +4,6 @@
 - [x] Test calculations and verify the billing flow on desktop and mobile.
 
 # Clear multilingual voice orders
-- [ ] Replace unclear one-shot listening with explicit start/stop recording and visible states.
-- [ ] Recognize Hindi, English and regional-language orders with menu-grounded interpretation and review before billing.
-- [ ] Verify language interpretation, microphone error recovery and mobile flow.
+- [x] Replace unclear one-shot listening with explicit start/stop recording and visible states.
+- [x] Recognize Hindi, English and regional-language orders with menu-grounded interpretation and review before billing.
+- [x] Verify language interpretation, microphone error recovery and mobile flow (recorded English audio and typed Hindi/Tamil; real street-noise accuracy remains unverified).
