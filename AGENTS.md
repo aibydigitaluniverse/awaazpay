@@ -33,3 +33,4 @@ use the editor.
 - Use browser MediaRecorder with explicit start/stop and WebM/Ogg audio, server-only Sarvam codemix transcription, and Gateway menu-grounded interpretation; require review before billing so multilingual uncertainty never silently changes a bill.
 - Apply conversational amendments through validated ordered operations against an active-order snapshot; invalidate reviews when the bill changes to prevent stale updates and preserve order numbers on amendments.
 - Track order-session identity separately from its lines; only explicit New ends a session, so empty-order corrections retain their number and paid bills require explicit reopening before amendments.
+- Load vendor payment settings from browser storage after hydration and persist only on explicit Save; generate payment URIs through the shared helper and never render a QR without a saved recipient.

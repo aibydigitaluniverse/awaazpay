@@ -3,6 +3,11 @@
 - [x] Add menu unit choices and editable bill quantities.
 - [x] Test calculations and verify the billing flow on desktop and mobile.
 
+# Vendor UPI settings
+- [x] Add a header settings dialog and save the vendor's UPI ID on this device.
+- [x] Restore saved settings after refresh and hide QR codes when the UPI ID is empty.
+- [ ] Test persistence and verify QR changes on desktop and phone.
+
 # Sarvam Hinglish transcription
 - [x] Add a secure Sarvam audio proxy using the configured secret, saaras:v3 and codemix.
 - [x] Connect recording to Sarvam, retain menu-grounded parsing and review, and show audio processing status.
