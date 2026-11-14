@@ -26,7 +26,7 @@ export function UpiSettings({ upiId, onSave }: { upiId: string; onSave: (id: str
         size="icon"
         aria-label="Settings"
         title="Settings"
-        className="size-12 shrink-0 bg-primary-foreground/15 text-primary-foreground"
+        className="size-16 shrink-0 bg-primary-foreground/15 text-primary-foreground"
         onClick={() => { setDraft(upiId); setError(""); setOpen(true); }}
       >
         <Settings className="size-6" />
