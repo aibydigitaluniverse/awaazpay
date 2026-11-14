@@ -121,7 +121,7 @@ function App() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h2 className="text-3xl font-black">Order #{orderNo}</h2>
-                    <Button onClick={newOrder} className="flex items-center gap-1 rounded-lg bg-muted px-3 py-2 font-bold"><RotateCcw className="size-5" /> New</Button>
+                    <Button variant="secondary" onClick={newOrder} className="flex items-center gap-1 rounded-lg bg-muted text-foreground px-3 py-2 font-bold"><RotateCcw className="size-5" /> New</Button>
                   </div>
                   <ul className="divide-y-2 divide-border">
                     {lines.map((l) => (
