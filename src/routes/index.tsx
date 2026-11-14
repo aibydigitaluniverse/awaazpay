@@ -4,7 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Settings, CheckCircle2, Trash2, Plus, Minus, X, RotateCcw } from "lucide-react";
 import { type Line, type MenuItem } from "@/lib/parse-order";
 import { VoiceOrder } from "@/components/voice-order";
-import { nextOrderNumber } from "@/lib/order-session";
+import { nextOrderNumber, billAfterAdd } from "@/lib/order-session";
 import { Button } from "@/components/ui/button";
 import { UpiSettings } from "@/components/upi-settings";
 import { paymentUri, UPI_STORAGE_KEY } from "@/lib/upi";
@@ -83,32 +83,12 @@ function App() {
   }
 
   function applyOrder(parsed: Line[], text: string) {
-    // If there's no active order, start fresh
+    // The reviewed draft or key tap already is the complete bill: replace it, never add it on top.
     if (!active) {
       setOrderNo((n) => nextOrderNumber(n, false, parsed.length > 0));
       if (parsed.length) setActive(true);
-      setLines(parsed);
-      setTranscript(text);
-      return;
     }
-
-    // If an order is active, MERGE the new items into the existing lines
-    const updatedLines = [...lines];
-    parsed.forEach((newLine) => {
-      const existing = updatedLines.find((l) => l.item.id === newLine.item.id);
-      if (existing) {
-        // If the item is already in the cart, add/subtract the new quantity
-        existing.qty += newLine.qty;
-      } else {
-        // If it's a new item, add it to the list
-        updatedLines.push({ ...newLine });
-      }
-    });
-
-    // Clean up: Remove any items that dropped to 0 or below (e.g., "remove 2 samosas")
-    const filtered = updatedLines.filter((l) => l.qty > 0);
-
-    setLines(filtered);
+    setLines(parsed.map((l) => ({ ...l })));
     setTranscript(text);
   }
 
@@ -157,13 +137,7 @@ function App() {
                   />
                   <QuickAdd
                     menu={menu}
-                    onAdd={(item, qty) => {
-                      const ex = lines.find((l) => l.item.id === item.id);
-                      applyOrder(
-                        ex ? lines.map((l) => (l === ex ? { ...l, qty: l.qty + qty } : l)) : [...lines, { item, qty }],
-                        transcript,
-                      );
-                    }}
+                    onAdd={(item, qty) => applyOrder(billAfterAdd(lines, item, qty), transcript)}
                   />
                 </>
               )}
