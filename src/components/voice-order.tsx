@@ -8,7 +8,7 @@ import type { Line, MenuItem } from "@/lib/parse-order";
 import { formatMoney, formatQuantity, lineAmount, UNIT_LABELS } from "@/lib/units";
 
 type State = "idle" | "starting" | "recording" | "processing" | "review";
-export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu: MenuItem[]; current?: Line[]; orderLabel?: string; onConfirm: (lines: Line[], transcript: string) => void }) {
+export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu: MenuItem[]; current?: Line[]; orderLabel?: string | undefined; onConfirm: (lines: Line[], transcript: string) => void }) {
   const recognize = useServerFn(recognizeOrder);
   const [state, setState] = useState<State>("idle");
   const [language, setLanguage] = useState("auto");
