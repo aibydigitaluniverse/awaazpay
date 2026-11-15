@@ -1,4 +1,4 @@
-export const UPI_STORAGE_KEY = "bolibill.upiId";
+export const UPI_STORAGE_KEY = "billbolo.upiId";
 
 export function paymentUri(upiId: string, vendor: string, total: number, orderNo: number): string | null {
   if (!upiId.trim()) return null;
