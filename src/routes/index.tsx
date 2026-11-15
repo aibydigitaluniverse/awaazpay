@@ -238,10 +238,11 @@ function App() {
                         </p>
                       </>}
                       <Button
+                        variant="outline"
                         onClick={markPaid}
-                        className="h-auto w-full whitespace-normal rounded-2xl bg-success p-5 text-xl font-black text-success-foreground shadow-[0_6px_0_0_var(--foreground)] active:translate-y-1 active:shadow-none"
+                        className="h-auto w-full whitespace-normal rounded-xl border-2 border-muted-foreground/60 bg-transparent p-3 text-base font-bold text-muted-foreground shadow-none"
                       >
-                        Simulate Payment Received
+                        Vendor: Mark as Paid (Test)
                       </Button>
                     </div>
                 </div>
