@@ -107,7 +107,7 @@ function App() {
       )}
       <header className="flex items-center justify-between border-b-4 border-foreground bg-primary px-4 py-4 text-primary-foreground sm:px-5">
         <h1 className="text-2xl font-black sm:text-3xl">
-          Bill<span className="text-accent">Bolo</span>
+          Bill<span className="text-accent">Pe</span>
         </h1>
         <div className="flex items-center gap-2">
         <UpiSettings upiId={upiId} onSave={setUpiId} />
