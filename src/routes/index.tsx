@@ -24,9 +24,9 @@ import {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Bill Bolo — Voice POS for street vendors" },
+      { title: "BillPe — Voice POS for street vendors" },
       { name: "description", content: "Speak the order, get the bill and a UPI QR instantly." },
-      { property: "og:title", content: "Bill Bolo — Voice POS" },
+      { property: "og:title", content: "BillPe — Voice POS" },
       {
         property: "og:description",
         content: "Voice-first billing and UPI QR for food, drinks and produce by weight or serving.",
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/")({
   component: App,
 });
 
-const VENDOR = "Bill Bolo Stall";
+const VENDOR = "BillPe Stall";
 
 function App() {
   const [upiId, setUpiId] = useState("");
