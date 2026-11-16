@@ -81,10 +81,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Bill Bolo" },
+      { title: "BillPe" },
       { name: "description", content: "Voice-first POS for street vendors" },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Bill Bolo" },
+      { property: "og:title", content: "BillPe" },
       { property: "og:description", content: "Voice-first POS for street vendors" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#f97316" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "Bill Bolo" },
+      { name: "apple-mobile-web-app-title", content: "BillPe" },
     ],
     links: [
       {
