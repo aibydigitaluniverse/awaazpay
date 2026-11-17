@@ -1,6 +1,6 @@
 {
-  "name": "BillPe",
-  "short_name": "BillPe",
+  "name": "AwaazPay",
+  "short_name": "AwaazPay",
   "description": "Voice-first POS for street vendors",
   "start_url": "/",
   "scope": "/",
