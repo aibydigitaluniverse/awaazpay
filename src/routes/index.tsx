@@ -1,3 +1,4 @@
+import logoAsset from "@/assets/awaazpay-logo.png.asset.json";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -106,8 +107,8 @@ function App() {
         />
       )}
       <header className="flex items-center justify-between border-b-4 border-foreground bg-primary px-4 py-4 text-primary-foreground sm:px-5">
-        <h1 className="text-2xl font-black sm:text-3xl">
-          Awaaz<span className="text-accent">Pay</span>
+        <h1 className="m-0">
+          <img src={logoAsset.url} alt="AwaazPay" className="h-14 w-auto rounded-xl border-4 border-foreground bg-card px-2 py-1 sm:h-16" />
         </h1>
         <div className="flex items-center gap-2">
         <UpiSettings upiId={upiId} onSave={setUpiId} />
