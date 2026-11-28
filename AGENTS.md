@@ -37,3 +37,4 @@ use the editor.
 - Treat a confirmed review or item-key tap as the complete resulting bill and replace the order lines with it; never re-merge those lines into the current bill, which would double-count quantities.
 - Render payment confirmation as a replacement for the bill contents, with a single animation-ended overlay; this preserves session controls and avoids recurring flashes or delayed timers.
 - Derive the blocking processing indicator from transcription and interpretation states so it clears on success, failure or component unmount without a separate timer.
+- Docker builds use NITRO_PRESET=node-server and run `node .output/server/index.mjs` on HOST=0.0.0.0 PORT=3000; the default Cloudflare worker build cannot start under `vite preview` in a container.
