@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+export const MISSING_KEY_MESSAGE = "Voice input is off: SARVAM_API_KEY is not set. Type the order or use the item keys.";
+
+export const sarvamStatus = createServerFn({ method: "GET" }).handler(async () => ({ configured: Boolean(process.env['SARVAM_API_KEY']) }));
+
 export const transcribeSarvam = createServerFn({ method: "POST" })
   .inputValidator((input: FormData) => {
     if (!(input instanceof FormData)) throw new Error("Invalid recording.");
@@ -12,7 +16,7 @@ export const transcribeSarvam = createServerFn({ method: "POST" })
   })
   .handler(async ({ data: file }) => {
     const key = process.env['SARVAM_API_KEY'];
-    if (!key) throw new Error("Sarvam transcription is not configured yet.");
+    if (!key) throw new Error(MISSING_KEY_MESSAGE);
     const form = new FormData();
     // Sarvam rejects codec parameters in the multipart MIME type.
     const type = file.type.split(";")[0] ?? "audio/webm";

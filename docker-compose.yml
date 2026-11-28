@@ -1,0 +1,10 @@
+services:
+  awaazpay:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+    restart: unless-stopped

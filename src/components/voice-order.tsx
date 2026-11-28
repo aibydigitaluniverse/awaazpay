@@ -4,7 +4,7 @@ import { Mic, Square, LoaderCircle, Check, RotateCcw } from "lucide-react";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import { recognizeOrder } from "@/lib/voice-order.functions";
-import { transcribeSarvam } from "@/lib/sarvam.functions";
+import { transcribeSarvam, sarvamStatus, MISSING_KEY_MESSAGE } from "@/lib/sarvam.functions";
 import { LANGUAGES } from "@/lib/voice-order";
 import type { Line, MenuItem } from "@/lib/parse-order";
 import { formatMoney, formatQuantity, lineAmount, UNIT_LABELS } from "@/lib/units";
@@ -13,6 +13,8 @@ type State = "idle" | "starting" | "recording" | "transcribing" | "processing" |
 export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu: MenuItem[]; current?: Line[]; orderLabel?: string | undefined; onConfirm: (lines: Line[], transcript: string) => void }) {
   const recognize = useServerFn(recognizeOrder);
   const transcribe = useServerFn(transcribeSarvam);
+  const checkSarvam = useServerFn(sarvamStatus);
+  const [voiceReady, setVoiceReady] = useState(true);
   const [state, setState] = useState<State>("idle");
   const [language, setLanguage] = useState("auto");
   const [seconds, setSeconds] = useState(0);
@@ -30,6 +32,7 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
     if (recorder.current) { recorder.current.onstop = null; if (recorder.current.state !== "inactive") recorder.current.stop(); }
     stream.current?.getTracks().forEach((t) => t.stop());
   }; }, []);
+  useEffect(() => { checkSarvam().then((r) => { if (mounted.current) setVoiceReady(r.configured); }).catch(() => {}); }, [checkSarvam]);
   useEffect(() => {
     if (state !== "recording") return;
     const timer = setInterval(() => setSeconds((n) => n + 1), 1000);
@@ -57,7 +60,8 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
       setText(result.transcript); setDraft(result.lines); setUnclear(result.unclear);
       setDraftReady(!result.error); setError(result.error);
       setState("review");
-    } catch {
+    } catch (e) {
+      if (mounted.current && e instanceof Error && e.message === MISSING_KEY_MESSAGE) { setVoiceReady(false); setError(""); setState("idle"); return; }
       if (mounted.current) { setError("Didn't catch that. Tap to try again, or type the order."); setState("review"); }
     }
   }
@@ -113,7 +117,8 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
           {LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
         </select>
       </label>
-      <Button variant="default" onClick={start} disabled={busy || !menu.length} aria-label={recording ? "Stop recording" : "Start recording"} aria-pressed={recording}
+      {!voiceReady && <p role="alert" className="w-full rounded-lg border-4 border-foreground bg-saffron/20 p-3 text-lg font-bold">{MISSING_KEY_MESSAGE}</p>}
+      <Button variant="default" onClick={start} disabled={busy || !menu.length || !voiceReady} aria-label={recording ? "Stop recording" : "Start recording"} aria-pressed={recording}
         className={cn("flex min-h-56 w-full flex-col items-center justify-center gap-3 rounded-3xl p-5 text-3xl font-black tracking-wide shadow-[0_8px_0_0_var(--foreground)] active:translate-y-1 sm:min-h-64 [&_svg]:size-24",
           recording ? "listening-flash bg-destructive text-destructive-foreground ring-4 ring-destructive/40 hover:bg-destructive" : "bg-saffron text-saffron-foreground hover:bg-saffron")}>
         {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : recording ? <Square fill="currentColor" /> : <Mic />}
