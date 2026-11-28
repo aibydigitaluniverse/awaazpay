@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({
+    handler: (handle: () => unknown) => handle,
     inputValidator: (validate: (input: FormData) => File) => ({
       handler: (handle: (args: { data: File }) => Promise<string>) =>
         (args: { data: FormData }) => handle({ data: validate(args.data) }),
@@ -10,7 +11,7 @@ vi.mock("@tanstack/react-start", () => ({
   }),
 }));
 
-import { transcribeSarvam } from "./sarvam.functions";
+import { sarvamStatus, transcribeSarvam } from "./sarvam.functions";
 
 function recording(type = "audio/webm") {
   const form = new FormData();
@@ -47,5 +48,9 @@ describe("Sarvam transcription proxy", () => {
     vi.stubEnv("SARVAM_API_KEY", "test-only-key");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("private provider details", { status: 401 })));
     await expect(transcribeSarvam({ data: recording("audio/ogg") })).rejects.toThrow("Didn't catch that");
+  });
+  it("reports voice input as off instead of crashing when SARVAM_API_KEY is missing", async () => {
+    vi.stubEnv("SARVAM_API_KEY", "");
+    expect(await (sarvamStatus as unknown as () => Promise<{ configured: boolean }>)()).toEqual({ configured: false });
   });
 });
