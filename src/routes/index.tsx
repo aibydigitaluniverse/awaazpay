@@ -2,12 +2,13 @@ import logoAsset from "@/assets/awaazpay-logo.png.asset.json";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Settings, CheckCircle2, Trash2, Plus, Minus, X, RotateCcw } from "lucide-react";
+import { Settings, CheckCircle2, Trash2, Plus, Minus, X, RotateCcw, Volume2 } from "lucide-react";
 import { type Line, type MenuItem } from "@/lib/parse-order";
 import { VoiceOrder } from "@/components/voice-order";
 import { nextOrderNumber, billAfterAdd } from "@/lib/order-session";
 import { Button } from "@/components/ui/button";
 import { UpiSettings } from "@/components/upi-settings";
+import { recordSale, todayReport } from "@/lib/sales";
 import { paymentUri, UPI_STORAGE_KEY } from "@/lib/upi";
 import {
   UNITS,
@@ -73,6 +74,22 @@ function App() {
     u.rate = 0.95;
     u.volume = 1;
     const v = speechSynthesis.getVoices().find((x) => x.lang === "en-IN");
+    if (v) u.voice = v;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    recordSale(orderNo, total);
+  }
+
+  function speakReport() {
+    const { orders, revenue } = todayReport();
+    const u = new SpeechSynthesisUtterance(
+      `Aaj aapne ${orders} orders liye. Total collection ${formatMoney(revenue)} rupaye hua.`,
+    );
+    u.lang = "hi-IN";
+    u.rate = 0.9;
+    u.volume = 1;
+    const voices = speechSynthesis.getVoices();
+    const v = voices.find((x) => x.lang === "hi-IN") ?? voices.find((x) => x.lang === "en-IN");
     if (v) u.voice = v;
     speechSynthesis.cancel();
     speechSynthesis.speak(u);
@@ -167,6 +184,9 @@ function App() {
                     <Button variant="secondary" onClick={newOrder} className="h-16 text-lg font-black">
                       <RotateCcw /> New order
                     </Button>
+                    <Button variant="outline" onClick={speakReport} className="h-16 text-lg font-black">
+                      <Volume2 /> Speak Report
+                    </Button>
                     <Button variant="outline" onClick={() => setPaid(false)} className="h-auto min-h-16 whitespace-normal text-lg font-black">
                       <RotateCcw /> Amend order #{orderNo}
                     </Button>
@@ -176,9 +196,14 @@ function App() {
               {active && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-3xl font-black">Order #{orderNo}</h2>
+                  <div className="flex flex-wrap gap-2">
                   <Button variant="secondary" onClick={newOrder} className="h-16 text-lg font-black">
                     <RotateCcw /> New order
                   </Button>
+                  <Button variant="outline" onClick={speakReport} className="h-16 text-lg font-black">
+                    <Volume2 /> Speak Report
+                  </Button>
+                  </div>
                 </div>
               )}
               {!upi && (
