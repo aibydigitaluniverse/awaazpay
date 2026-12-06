@@ -9,6 +9,7 @@ import { nextOrderNumber, billAfterAdd } from "@/lib/order-session";
 import { Button } from "@/components/ui/button";
 import { UpiSettings } from "@/components/upi-settings";
 import { recordSale, todayReport } from "@/lib/sales";
+import { useReportSpeech } from "@/lib/report-speech";
 import { paymentUri, UPI_STORAGE_KEY } from "@/lib/upi";
 import {
   UNITS,
@@ -43,6 +44,7 @@ export const Route = createFileRoute("/")({
 const VENDOR = "AwaazPay Stall";
 
 function App() {
+  const announceReport = useReportSpeech();
   const [upiId, setUpiId] = useState("");
   useEffect(() => {
     try {
@@ -82,17 +84,7 @@ function App() {
 
   function speakReport() {
     const { orders, revenue } = todayReport();
-    const u = new SpeechSynthesisUtterance(
-      `Aaj aapne ${orders} orders liye. Total collection ${formatMoney(revenue)} rupaye hua.`,
-    );
-    u.lang = "hi-IN";
-    u.rate = 0.9;
-    u.volume = 1;
-    const voices = speechSynthesis.getVoices();
-    const v = voices.find((x) => x.lang === "hi-IN") ?? voices.find((x) => x.lang === "en-IN");
-    if (v) u.voice = v;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    announceReport(orders, revenue);
   }
 
   function newOrder() {

@@ -3,6 +3,11 @@
 - [x] Add menu unit choices and editable bill quantities.
 - [x] Test calculations and verify the billing flow on desktop and mobile.
 
+# Natural report announcements
+- [x] Prefer Google Indian/English voices, retain device fallbacks, and wait for delayed voice loading.
+- [x] Use the requested Hinglish announcement with rate 0.9 and volume 1.0.
+- [x] Run focused tests and verify Speak Report from a paid-order session (11 tests passed; two paid orders totaling ₹95 produced the requested text, Google Hindi selection, rate 0.9 and volume 1.0 with delayed voice loading; actual device audio quality remains device-dependent).
+
 # Vendor UPI settings
 - [x] Add a header settings dialog and save the vendor's UPI ID on this device.
 - [x] Restore saved settings after refresh and hide QR codes when the UPI ID is empty.
