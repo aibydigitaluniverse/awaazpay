@@ -4,7 +4,7 @@ import { lowStockItems, type ItemStock } from "./stock";
 
 const normalizedLanguage = (voice: SpeechSynthesisVoice) => voice.lang.toLowerCase().replaceAll("_", "-");
 
-/** Only Google voices are eligible; prefer Hindi and Indian English. */
+/** Prefer Google Indian voices, then any Indian voice, then the system list's first voice. */
 export function selectReportVoice(voices: SpeechSynthesisVoice[]) {
   const google = voices.filter((voice) => /google/i.test(voice.name));
   const indianVoice = (language: string, list: SpeechSynthesisVoice[]) =>
@@ -12,9 +12,9 @@ export function selectReportVoice(voices: SpeechSynthesisVoice[]) {
   return (
     indianVoice("hi-in", google) ??
     indianVoice("en-in", google) ??
-    google.find((voice) => normalizedLanguage(voice).startsWith("en") && /female/i.test(voice.name)) ??
-    google.find((voice) => normalizedLanguage(voice).startsWith("en")) ??
-    google[0]
+    indianVoice("hi-in", voices) ??
+    indianVoice("en-in", voices) ??
+    voices[0]
   );
 }
 
@@ -56,10 +56,6 @@ export function useReportSpeech() {
       spoken = true;
       detach();
       const voices = synth.getVoices();
-      if (!selectReportVoice(voices)) {
-        window.alert("Speak Report needs a Google voice, but none is available on this device. Enable a Google speech voice or try a device with Google voices.");
-        return;
-      }
       synth.speak(reportUtterance(orders, revenue, voices, stock));
     };
     const onVoicesChanged = () => {
@@ -74,7 +70,7 @@ export function useReportSpeech() {
       announce();
     } else {
       synth.addEventListener("voiceschanged", onVoicesChanged);
-      // Bound voice loading; warn instead of silently using a non-Google voice.
+      // Bound voice loading; an empty list still speaks with the browser's default voice.
       timeout = setTimeout(announce, 1000);
     }
   };

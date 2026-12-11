@@ -44,15 +44,23 @@ describe("report announcement", () => {
   it("prioritizes Google Indian English ahead of other Google English", () => {
     expect(selectReportVoice([ukFemale, indianEnglish])).toBe(indianEnglish);
   });
-  it("uses Google voices instead of device Hindi", () => {
-    expect(selectReportVoice([systemHindi, ukFemale])).toBe(ukFemale);
+  it("uses device Hindi ahead of a non-Indian Google voice", () => {
+    expect(selectReportVoice([ukFemale, systemHindi])).toBe(systemHindi);
   });
   it("recognizes underscore locale names for Google Indian voices", () => {
     const local = voice("Google Indian English", "en_IN");
     expect(selectReportVoice([local])).toBe(local);
   });
-  it("never selects a non-Google voice", () => {
-    expect(selectReportVoice([systemHindi, voice("Natural English", "en-IN")])).toBeUndefined();
+  it("falls back to any Indian English voice", () => {
+    const english = voice("Natural English", "en-IN");
+    expect(selectReportVoice([ukFemale, english])).toBe(english);
+  });
+  it("uses the first system voice when no Indian voice exists", () => {
+    const system = voice("System English", "en-US");
+    expect(selectReportVoice([system, ukFemale])).toBe(system);
+  });
+  it("leaves voice selection to the browser when the list is empty", () => {
+    expect(selectReportVoice([])).toBeUndefined();
   });
   it("always uses exact hi-IN even with an English fallback voice", () => {
     mockSpeech();
@@ -61,6 +69,10 @@ describe("report announcement", () => {
   it("uses rate 0.85", () => {
     mockSpeech();
     expect(reportUtterance(2, 95, [hindi]).rate).toBe(0.85);
+  });
+  it("uses pitch 1.0", () => {
+    mockSpeech();
+    expect(reportUtterance(2, 95, [hindi]).pitch).toBe(1.0);
   });
   it("announces dynamic daily totals when stock is above five", () => {
     mockSpeech();
@@ -92,15 +104,29 @@ describe("report announcement", () => {
     expect(synth.speak.mock.calls[0]?.[0].voice).toBe(hindi);
     unmount();
   });
-  it("warns instead of using a system voice when Google voices never load", () => {
+  it("speaks immediately without an alert when only a system Indian voice exists", () => {
     vi.useFakeTimers();
     const { synth } = mockSpeech([systemHindi]);
     const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
     const { result, unmount } = renderHook(useReportSpeech);
     act(() => result.current(2, 95));
     act(() => vi.advanceTimersByTime(1000));
-    expect(synth.speak).not.toHaveBeenCalled();
-    expect(alert).toHaveBeenCalledTimes(1);
+    expect(synth.speak).toHaveBeenCalledTimes(1);
+    expect(synth.speak.mock.calls[0]?.[0].voice).toBe(systemHindi);
+    expect(alert).not.toHaveBeenCalled();
+    unmount();
+    alert.mockRestore();
+  });
+  it("speaks with the browser default after the bounded wait if voices never load", () => {
+    vi.useFakeTimers();
+    const { synth } = mockSpeech();
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    const { result, unmount } = renderHook(useReportSpeech);
+    act(() => result.current(2, 95));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(synth.speak).toHaveBeenCalledTimes(1);
+    expect(synth.speak.mock.calls[0]?.[0].voice).toBeNull();
+    expect(alert).not.toHaveBeenCalled();
     unmount();
     alert.mockRestore();
   });
