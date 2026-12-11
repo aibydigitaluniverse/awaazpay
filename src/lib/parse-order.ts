@@ -1,5 +1,5 @@
 import { convertQuantity, UNIT_ALIASES, type Unit } from "./units";
-export type MenuItem = { id: string; name: string; rate: number; unit?: Unit };
+export type MenuItem = { id: string; name: string; rate: number; unit?: Unit; startingStock?: number };
 export type Line = { item: MenuItem; qty: number };
 
 const NUM: Record<string, number> = {

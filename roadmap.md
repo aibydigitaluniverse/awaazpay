@@ -3,6 +3,11 @@
 - [x] Add menu unit choices and editable bill quantities.
 - [x] Test calculations and verify the billing flow on desktop and mobile.
 
+# Stock and report warnings
+- [x] Add editable starting stock and remaining inventory for confirmed orders, preserving amendments and new-order deductions.
+- [x] Announce every tracked item at five or below; retain the standard report otherwise.
+- [x] Run stock/report tests and verify confirmation, amendment, payment, and report playback in the browser (38 tests passed; desktop/phone verified threshold five, zero stock, normal speech above five, re-payment, removal, new-order consumption and stock editing; audio captured through a speech stub, actual voice quality is device-dependent).
+
 # Natural report announcements
 - [x] Prefer Google Indian/English voices, retain device fallbacks, and wait for delayed voice loading.
 - [x] Use the requested Hinglish announcement with rate 0.9 and volume 1.0.

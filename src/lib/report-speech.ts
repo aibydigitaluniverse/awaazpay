@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { formatMoney } from "./units";
+import { lowStockItems, type ItemStock } from "./stock";
 
 const normalizedLanguage = (voice: SpeechSynthesisVoice) => voice.lang.toLowerCase().replaceAll("_", "-");
 
@@ -18,9 +19,13 @@ export function selectReportVoice(voices: SpeechSynthesisVoice[]) {
   );
 }
 
-export function reportUtterance(orders: number, revenue: number, voices: SpeechSynthesisVoice[]) {
+export function reportUtterance(orders: number, revenue: number, voices: SpeechSynthesisVoice[], stock: ItemStock[] = []) {
+  const low = lowStockItems(stock);
+  const text = low.length
+    ? `Aaj aapne ${orders} orders liye. Total collection ${formatMoney(revenue)} rupaye. ${low.map((item) => `Dhyan dein, ${item.name} ka stock sirf ${item.remaining} bacha hai, naya order karein.`).join(" ")}`
+    : `Aaj ka total ${orders} orders. Collection ${formatMoney(revenue)} rupaye.`;
   const utterance = new SpeechSynthesisUtterance(
-    `Aaj ka total ${orders} orders. Collection ${formatMoney(revenue)} rupaye.`,
+    text,
   );
   const voice = selectReportVoice(voices);
   if (voice) utterance.voice = voice;
@@ -35,7 +40,7 @@ export function useReportSpeech() {
   const cleanup = useRef<(() => void) | null>(null);
   useEffect(() => () => cleanup.current?.(), []);
 
-  return (orders: number, revenue: number) => {
+  return (orders: number, revenue: number, stock: ItemStock[] = []) => {
     if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
     cleanup.current?.();
     const synth = window.speechSynthesis;
@@ -50,7 +55,7 @@ export function useReportSpeech() {
       if (spoken) return;
       spoken = true;
       detach();
-      synth.speak(reportUtterance(orders, revenue, synth.getVoices()));
+      synth.speak(reportUtterance(orders, revenue, synth.getVoices(), stock));
     };
     const onVoicesChanged = () => {
       if (synth.getVoices().length > 0) announce();
