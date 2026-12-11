@@ -71,7 +71,7 @@ export function VoiceOrder({ menu, current = [], orderLabel, onConfirm }: { menu
     setError(""); setState("starting"); starting.current = true;
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") throw new Error("unsupported");
-      window.speechSynthesis?.cancel();
+      try { window.speechSynthesis?.cancel(); } catch { /* a speech failure must not block recording */ }
       const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       if (!mounted.current) { media.getTracks().forEach((t) => t.stop()); return; }
       stream.current = media;

@@ -2,12 +2,15 @@ import logoAsset from "@/assets/awaazpay-logo.png.asset.json";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Settings, CheckCircle2, Trash2, Plus, Minus, X, RotateCcw } from "lucide-react";
+import { Settings, CheckCircle2, Trash2, Plus, Minus, X, RotateCcw, Volume2 } from "lucide-react";
 import { type Line, type MenuItem } from "@/lib/parse-order";
 import { VoiceOrder } from "@/components/voice-order";
 import { nextOrderNumber, billAfterAdd } from "@/lib/order-session";
 import { Button } from "@/components/ui/button";
 import { UpiSettings } from "@/components/upi-settings";
+import { lastPaidOrderNumber, recordSale, todayReport } from "@/lib/sales";
+import { useReportSpeech } from "@/lib/report-speech";
+import { remainingStock, type ItemStock } from "@/lib/stock";
 import { paymentUri, UPI_STORAGE_KEY } from "@/lib/upi";
 import {
   UNITS,
@@ -42,8 +45,10 @@ export const Route = createFileRoute("/")({
 const VENDOR = "AwaazPay Stall";
 
 function App() {
+  const announceReport = useReportSpeech();
   const [upiId, setUpiId] = useState("");
   useEffect(() => {
+    setOrderNo(lastPaidOrderNumber());
     try {
       setUpiId(localStorage.getItem(UPI_STORAGE_KEY) ?? "");
     } catch {
@@ -51,34 +56,50 @@ function App() {
     }
   }, []);
   const [menu, setMenu] = useState<MenuItem[]>([
-    { id: "1", name: "Chai", rate: 10, unit: "cup" },
-    { id: "2", name: "Samosa", rate: 15, unit: "plate" },
+    { id: "1", name: "Chai", rate: 10, unit: "cup", startingStock: 50 },
+    { id: "2", name: "Samosa", rate: 15, unit: "plate", startingStock: 20 },
     { id: "3", name: "Vada Pav", rate: 20, unit: "pcs" },
   ]);
   const [view, setView] = useState<"pos" | "menu">("pos");
   const [transcript, setTranscript] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
+  const [closedLines, setClosedLines] = useState<Line[]>([]);
   const [orderNo, setOrderNo] = useState(0);
   const [paid, setPaid] = useState(false);
   const [active, setActive] = useState(false);
   const [paymentFlash, setPaymentFlash] = useState(false);
 
   const total = lines.reduce((s, l) => s + lineAmount(l.qty, l.item.rate), 0);
+  const stock = remainingStock(menu, closedLines, lines);
 
   function markPaid() {
     setPaid(true);
     setPaymentFlash(true);
-    const u = new SpeechSynthesisUtterance(`Order number ${orderNo} paid. ${total} rupees received.`);
-    u.lang = "en-IN";
-    u.rate = 0.95;
-    u.volume = 1;
-    const v = speechSynthesis.getVoices().find((x) => x.lang === "en-IN");
-    if (v) u.voice = v;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    recordSale(orderNo, total);
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+    // Speech is best effort: the PAID screen already confirms the payment, so a failing voice stays silent.
+    try {
+      const u = new SpeechSynthesisUtterance(`Order number ${orderNo} paid. ${total} rupees received.`);
+      u.lang = "en-IN";
+      u.rate = 0.95;
+      u.volume = 1;
+      const v = speechSynthesis.getVoices().find((x) => x.lang === "en-IN");
+      if (v) u.voice = v;
+      u.onerror = () => {};
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch {
+      // Nothing to do.
+    }
+  }
+
+  function speakReport() {
+    const { orders, revenue } = todayReport();
+    announceReport(orders, revenue, stock);
   }
 
   function newOrder() {
+    setClosedLines((previous) => [...previous, ...lines]);
     setLines([]);
     setTranscript("");
     setPaid(false);
@@ -131,7 +152,7 @@ function App() {
 
       <main className="mx-auto max-w-5xl p-3 sm:p-4 md:p-6">
         {view === "menu" ? (
-          <MenuEditor menu={menu} setMenu={setMenu} />
+          <MenuEditor menu={menu} setMenu={setMenu} stock={stock} />
         ) : (
           <div className="grid gap-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <section className={`min-w-0 space-y-5 ${active ? "order-2 md:order-1" : ""}`}>
@@ -147,6 +168,7 @@ function App() {
                   />
                   <QuickAdd
                     menu={menu}
+                    stock={stock}
                     onAdd={(item, qty) => applyOrder(billAfterAdd(lines, item, qty), transcript)}
                   />
                 </>
@@ -167,6 +189,9 @@ function App() {
                     <Button variant="secondary" onClick={newOrder} className="h-16 text-lg font-black">
                       <RotateCcw /> New order
                     </Button>
+                    <Button variant="outline" onClick={speakReport} className="h-16 text-lg font-black">
+                      <Volume2 /> Speak Report
+                    </Button>
                     <Button variant="outline" onClick={() => setPaid(false)} className="h-auto min-h-16 whitespace-normal text-lg font-black">
                       <RotateCcw /> Amend order #{orderNo}
                     </Button>
@@ -176,9 +201,14 @@ function App() {
               {active && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-3xl font-black">Order #{orderNo}</h2>
+                  <div className="flex flex-wrap gap-2">
                   <Button variant="secondary" onClick={newOrder} className="h-16 text-lg font-black">
                     <RotateCcw /> New order
                   </Button>
+                  <Button variant="outline" onClick={speakReport} className="h-16 text-lg font-black">
+                    <Volume2 /> Speak Report
+                  </Button>
+                  </div>
                 </div>
               )}
               {!upi && (
@@ -348,20 +378,20 @@ function QuantityControl({
   );
 }
 
-function QuickAdd({ menu, onAdd }: { menu: MenuItem[]; onAdd: (m: MenuItem, qty: number) => void }) {
+function QuickAdd({ menu, onAdd, stock }: { menu: MenuItem[]; onAdd: (m: MenuItem, qty: number) => void; stock: ItemStock[] }) {
   return (
     <div className="space-y-3">
       <h2 className="text-xl font-black">Quick add — tap a key</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {menu.map((item) => (
-          <QuickAddKey key={item.id} item={item} onAdd={onAdd} />
+          <QuickAddKey key={item.id} item={item} onAdd={onAdd} remaining={stock.find((entry) => entry.id === item.id)?.remaining} />
         ))}
       </div>
     </div>
   );
 }
 
-function QuickAddKey({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem, qty: number) => void }) {
+function QuickAddKey({ item, onAdd, remaining }: { item: MenuItem; onAdd: (m: MenuItem, qty: number) => void; remaining: number | undefined }) {
   return (
     <Button
       aria-label={`Add ${item.name}`}
@@ -374,6 +404,7 @@ function QuickAddKey({ item, onAdd }: { item: MenuItem; onAdd: (m: MenuItem, qty
       </span>
       <span className="text-2xl font-black tabular-nums">₹{formatMoney(item.rate)}</span>
       <span className="text-sm font-bold text-muted-foreground">per {UNIT_LABELS[item.unit ?? "unit"]}</span>
+      {remaining !== undefined && <span className={`text-sm font-black ${remaining <= 5 ? "text-destructive" : "text-muted-foreground"}`}>Stock: {formatQuantity(remaining)} {UNIT_LABELS[item.unit ?? "unit"]}</span>}
     </Button>
   );
 }
@@ -395,10 +426,11 @@ function UnitSelect({ value, onChange, label }: { value: Unit; onChange: (unit: 
   );
 }
 
-function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: MenuItem[]) => MenuItem[]) => void }) {
+function MenuEditor({ menu, setMenu, stock }: { menu: MenuItem[]; setMenu: (f: (m: MenuItem[]) => MenuItem[]) => void; stock: ItemStock[] }) {
   const [name, setName] = useState("");
   const [rate, setRate] = useState("");
   const [unit, setUnit] = useState<Unit>("pcs");
+  const [startingStock, setStartingStock] = useState("");
   const [error, setError] = useState("");
   const add = () => {
     const r = Number(rate);
@@ -406,9 +438,15 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
       setError("Enter an item name and a price greater than zero.");
       return;
     }
-    setMenu((m) => [...m, { id: String(Date.now()), name: name.trim(), rate: r, unit }]);
+    const count = Number(startingStock);
+    if (startingStock !== "" && (!Number.isFinite(count) || count < 0)) {
+      setError("Starting stock must be zero or greater.");
+      return;
+    }
+    setMenu((m) => [...m, { id: String(Date.now()), name: name.trim(), rate: r, unit, ...(startingStock !== "" ? { startingStock: count } : {}) }]);
     setName("");
     setRate("");
+    setStartingStock("");
     setError("");
   };
   return (
@@ -451,6 +489,10 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
             <UnitSelect value={unit} onChange={setUnit} label="Item pricing unit" />
           </label>
         </div>
+        <label className="block font-bold">
+          Starting stock ({UNIT_LABELS[unit]})
+          <input type="number" min="0" step="any" inputMode="decimal" aria-label="Item starting stock" value={startingStock} onChange={(e) => setStartingStock(e.target.value)} placeholder="Not tracked" className="mt-1 h-16 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl font-bold" />
+        </label>
         {error && (
           <p role="alert" className="text-destructive">
             {error}
@@ -500,6 +542,23 @@ function MenuEditor({ menu, setMenu }: { menu: MenuItem[]; setMenu: (f: (m: Menu
                 }
               />
             </div>
+            <label className="block font-bold">
+              Starting stock ({UNIT_LABELS[m.unit ?? "unit"]})
+              <input type="number" min="0" step="any" inputMode="decimal" aria-label={`Starting stock for ${m.name}`} defaultValue={m.startingStock ?? ""} placeholder="Not tracked" onBlur={(e) => {
+                const value = e.target.value;
+                const startingStock = Number(value);
+                if (value === "") {
+                  setMenu((items) => items.map((item) => {
+                    if (item.id !== m.id) return item;
+                    const { startingStock: omitted, ...rest } = item;
+                    return rest;
+                  }));
+                } else if (Number.isFinite(startingStock) && startingStock >= 0) {
+                  setMenu((items) => items.map((item) => item.id === m.id ? { ...item, startingStock } : item));
+                } else e.target.value = String(m.startingStock ?? "");
+              }} className="mt-1 h-16 w-full rounded-lg border-2 border-foreground bg-background px-3 text-xl font-bold" />
+            </label>
+            {stock.find((entry) => entry.id === m.id) && <p className="font-bold">Remaining stock: {formatQuantity(stock.find((entry) => entry.id === m.id)?.remaining ?? 0)} {UNIT_LABELS[m.unit ?? "unit"]}</p>}
           </li>
         ))}
       </ul>

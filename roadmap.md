@@ -1,7 +1,33 @@
+# Any-voice report speech
+- [x] Pick the first hi-IN/en-IN voice, else the first system voice; rate 0.85, pitch 1.0; no alerts and silent failure.
+
+# Graceful report voice fallback
+- [x] Prefer Google Indian voices, then any Indian voice, then the first system voice; remove missing-voice alerts and retain rate 0.85/pitch 1.0.
+- [x] Run focused tests and verify fallback speech from the paid bill screen (27 tests passed; system English, device Hindi, and Google Indian English selected in priority order without alerts; rate 0.85 and pitch 1.0 verified with browser speech stubs, no page errors).
+
+# TTS-friendly Speak Report
+- [x] Update dynamic normal/low-stock announcements, rate 0.85 and Google-only voice selection.
+- [x] Run report/stock/sales tests and verify both announcements and missing-voice warning from the bill screen (23 tests passed; paid Chai bill at ₹10 and amended bill at ₹450/stock 5 produced exact text, hi-IN, rate 0.85 and Google Hindi; missing Google voice showed a warning without speech; no browser errors. Playback captured with a speech stub; actual sound remains device-dependent).
+
+# Persistent daily Speak Report
+- [x] Set the requested Hinglish summary, exact Hindi locale and slower pace while preserving low-stock warnings.
+- [x] Restore paid-order numbering after refresh to keep the local daily sales ledger intact.
+- [x] Run focused tests and verify daily payment totals and report playback across refresh (25 tests passed; two payments across refresh retained two orders and ₹45, with exact hi-IN, rate 0.8, Google Hindi and no page errors; actual voice quality depends on device voices).
+
 # Unit-based billing
 - [x] Add per-item pricing units and weight/volume conversion.
 - [x] Add menu unit choices and editable bill quantities.
 - [x] Test calculations and verify the billing flow on desktop and mobile.
+
+# Stock and report warnings
+- [x] Add editable starting stock and remaining inventory for confirmed orders, preserving amendments and new-order deductions.
+- [x] Announce every tracked item at five or below; retain the standard report otherwise.
+- [x] Run stock/report tests and verify confirmation, amendment, payment, and report playback in the browser (38 tests passed; desktop/phone verified threshold five, zero stock, normal speech above five, re-payment, removal, new-order consumption and stock editing; audio captured through a speech stub, actual voice quality is device-dependent).
+
+# Natural report announcements
+- [x] Prefer Google Indian/English voices, retain device fallbacks, and wait for delayed voice loading.
+- [x] Use the requested Hinglish announcement with rate 0.9 and volume 1.0.
+- [x] Run focused tests and verify Speak Report from a paid-order session (11 tests passed; two paid orders totaling ₹95 produced the requested text, Google Hindi selection, rate 0.9 and volume 1.0 with delayed voice loading; actual device audio quality remains device-dependent).
 
 # Vendor UPI settings
 - [x] Add a header settings dialog and save the vendor's UPI ID on this device.

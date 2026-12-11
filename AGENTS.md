@@ -38,3 +38,6 @@ use the editor.
 - Render payment confirmation as a replacement for the bill contents, with a single animation-ended overlay; this preserves session controls and avoids recurring flashes or delayed timers.
 - Derive the blocking processing indicator from transcription and interpretation states so it clears on success, failure or component unmount without a separate timer.
 - Docker builds use NITRO_PRESET=node-server and run `node .output/server/index.mjs` on HOST=0.0.0.0 PORT=3000; the default Cloudflare worker build cannot start under `vite preview` in a container.
+- Keep report voice selection and playback lifecycle in the browser-safe report-speech helper; bound voice-loading waits and allow system/default voice fallback without alerts so unavailable voices never block announcements.
+- Restore the last paid order number from the local sales ledger after hydration so new payments after refresh do not replace earlier daily sales.
+- Derive remaining inventory from starting stock minus closed-order lines and the current confirmed bill; replacing current lines prevents duplicate deductions on amendments or payment, and shared unit conversion preserves weight/volume accounting.
