@@ -1,3 +1,7 @@
+# TTS-friendly Speak Report
+- [x] Update dynamic normal/low-stock announcements, rate 0.85 and Google-only voice selection.
+- [x] Run report/stock/sales tests and verify both announcements and missing-voice warning from the bill screen (23 tests passed; paid Chai bill at ₹10 and amended bill at ₹450/stock 5 produced exact text, hi-IN, rate 0.85 and Google Hindi; missing Google voice showed a warning without speech; no browser errors. Playback captured with a speech stub; actual sound remains device-dependent).
+
 # Persistent daily Speak Report
 - [x] Set the requested Hinglish summary, exact Hindi locale and slower pace while preserving low-stock warnings.
 - [x] Restore paid-order numbering after refresh to keep the local daily sales ledger intact.

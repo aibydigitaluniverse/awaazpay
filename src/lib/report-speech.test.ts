@@ -44,20 +44,36 @@ describe("report announcement", () => {
   it("prioritizes Google Indian English ahead of other Google English", () => {
     expect(selectReportVoice([ukFemale, indianEnglish])).toBe(indianEnglish);
   });
-  it("prefers device Hindi to non-Indian Google voices", () => {
-    expect(selectReportVoice([systemHindi, ukFemale])).toBe(systemHindi);
+  it("uses Google voices instead of device Hindi", () => {
+    expect(selectReportVoice([systemHindi, ukFemale])).toBe(ukFemale);
   });
-  it("recognizes underscore locale names and falls back to device Indian voices", () => {
-    const local = voice("Natural English", "en_IN");
+  it("recognizes underscore locale names for Google Indian voices", () => {
+    const local = voice("Google Indian English", "en_IN");
     expect(selectReportVoice([local])).toBe(local);
+  });
+  it("never selects a non-Google voice", () => {
+    expect(selectReportVoice([systemHindi, voice("Natural English", "en-IN")])).toBeUndefined();
   });
   it("always uses exact hi-IN even with an English fallback voice", () => {
     mockSpeech();
     expect(reportUtterance(2, 95, [ukFemale]).lang).toBe("hi-IN");
   });
-  it("uses rate 0.8", () => {
+  it("uses rate 0.85", () => {
     mockSpeech();
-    expect(reportUtterance(2, 95, []).rate).toBe(0.8);
+    expect(reportUtterance(2, 95, [hindi]).rate).toBe(0.85);
+  });
+  it("announces dynamic daily totals when stock is above five", () => {
+    mockSpeech();
+    expect(reportUtterance(2, 95, [hindi], [{ id: "1", name: "Chai", remaining: 6 }]).text)
+      .toBe("Aaj total 2 orders. Earning 95 rupees.");
+  });
+  it("announces dynamic balances for every item at five or below", () => {
+    mockSpeech();
+    expect(reportUtterance(3, 120.5, [hindi], [
+      { id: "1", name: "Chai", remaining: 5 },
+      { id: "2", name: "Samosa", remaining: 0 },
+      { id: "3", name: "Vada Pav", remaining: 6 },
+    ]).text).toBe("Aaj ke total 3 orders. Earning 120.5 rupees. Warning: Chai ka balance stock 5 hai. Please restock. Warning: Samosa ka balance stock 0 hai. Please restock.");
   });
   it("uses maximum volume 1.0", () => {
     mockSpeech();
@@ -76,15 +92,17 @@ describe("report announcement", () => {
     expect(synth.speak.mock.calls[0]?.[0].voice).toBe(hindi);
     unmount();
   });
-  it("falls back to the system voice when voices never load", () => {
+  it("warns instead of using a system voice when Google voices never load", () => {
     vi.useFakeTimers();
-    const { synth } = mockSpeech();
+    const { synth } = mockSpeech([systemHindi]);
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
     const { result, unmount } = renderHook(useReportSpeech);
     act(() => result.current(2, 95));
     act(() => vi.advanceTimersByTime(1000));
-    expect(synth.speak).toHaveBeenCalledTimes(1);
-    expect(synth.speak.mock.calls[0]?.[0].voice).toBeNull();
+    expect(synth.speak).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledTimes(1);
     unmount();
+    alert.mockRestore();
   });
   it("cleans up pending announcements on unmount", () => {
     vi.useFakeTimers();
