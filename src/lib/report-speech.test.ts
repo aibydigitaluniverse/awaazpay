@@ -38,22 +38,13 @@ describe("report announcement", () => {
   const ukFemale = voice("Google UK English Female", "en-GB");
   const systemHindi = voice("System Hindi", "hi-IN");
 
-  it("prioritizes Google Hindi ahead of Indian English and system voices", () => {
-    expect(selectReportVoice([systemHindi, indianEnglish, ukFemale, hindi])).toBe(hindi);
+  it("uses the first Hindi or Indian English voice in the device list", () => {
+    expect(selectReportVoice([ukFemale, systemHindi, indianEnglish, hindi])).toBe(systemHindi);
+    expect(selectReportVoice([ukFemale, indianEnglish, hindi])).toBe(indianEnglish);
   });
-  it("prioritizes Google Indian English ahead of other Google English", () => {
-    expect(selectReportVoice([ukFemale, indianEnglish])).toBe(indianEnglish);
-  });
-  it("uses device Hindi ahead of a non-Indian Google voice", () => {
-    expect(selectReportVoice([ukFemale, systemHindi])).toBe(systemHindi);
-  });
-  it("recognizes underscore locale names for Google Indian voices", () => {
-    const local = voice("Google Indian English", "en_IN");
-    expect(selectReportVoice([local])).toBe(local);
-  });
-  it("falls back to any Indian English voice", () => {
-    const english = voice("Natural English", "en-IN");
-    expect(selectReportVoice([ukFemale, english])).toBe(english);
+  it("recognizes underscore locale names for Indian voices", () => {
+    const local = voice("Indian English", "en_IN");
+    expect(selectReportVoice([ukFemale, local])).toBe(local);
   });
   it("uses the first system voice when no Indian voice exists", () => {
     const system = voice("System English", "en-US");
@@ -62,9 +53,11 @@ describe("report announcement", () => {
   it("leaves voice selection to the browser when the list is empty", () => {
     expect(selectReportVoice([])).toBeUndefined();
   });
-  it("always uses exact hi-IN even with an English fallback voice", () => {
+  it("speaks in the chosen voice's own language", () => {
     mockSpeech();
-    expect(reportUtterance(2, 95, [ukFemale]).lang).toBe("hi-IN");
+    expect(reportUtterance(2, 95, [ukFemale]).lang).toBe("en-GB");
+    expect(reportUtterance(2, 95, [ukFemale, hindi]).lang).toBe("hi-IN");
+    expect(reportUtterance(2, 95, []).lang).toBe("hi-IN");
   });
   it("uses rate 0.85", () => {
     mockSpeech();
@@ -126,6 +119,16 @@ describe("report announcement", () => {
     act(() => vi.advanceTimersByTime(1000));
     expect(synth.speak).toHaveBeenCalledTimes(1);
     expect(synth.speak.mock.calls[0]?.[0].voice).toBeNull();
+    expect(alert).not.toHaveBeenCalled();
+    unmount();
+    alert.mockRestore();
+  });
+  it("stays silent without an alert or an error when the voice fails", () => {
+    const { synth } = mockSpeech([systemHindi]);
+    synth.speak.mockImplementation(() => { throw new Error("speech failed"); });
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    const { result, unmount } = renderHook(useReportSpeech);
+    expect(() => act(() => result.current(2, 95))).not.toThrow();
     expect(alert).not.toHaveBeenCalled();
     unmount();
     alert.mockRestore();

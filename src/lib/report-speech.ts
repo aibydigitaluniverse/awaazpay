@@ -4,18 +4,11 @@ import { lowStockItems, type ItemStock } from "./stock";
 
 const normalizedLanguage = (voice: SpeechSynthesisVoice) => voice.lang.toLowerCase().replaceAll("_", "-");
 
-/** Prefer Google Indian voices, then any Indian voice, then the system list's first voice. */
+const INDIAN_LANGUAGES = ["hi-in", "en-in"];
+
+/** The first Hindi or Indian English voice in the device's list, otherwise the device's first voice. */
 export function selectReportVoice(voices: SpeechSynthesisVoice[]) {
-  const google = voices.filter((voice) => /google/i.test(voice.name));
-  const indianVoice = (language: string, list: SpeechSynthesisVoice[]) =>
-    list.find((voice) => normalizedLanguage(voice) === language);
-  return (
-    indianVoice("hi-in", google) ??
-    indianVoice("en-in", google) ??
-    indianVoice("hi-in", voices) ??
-    indianVoice("en-in", voices) ??
-    voices[0]
-  );
+  return voices.find((voice) => INDIAN_LANGUAGES.includes(normalizedLanguage(voice))) ?? voices[0];
 }
 
 export function reportUtterance(orders: number, revenue: number, voices: SpeechSynthesisVoice[], stock: ItemStock[] = []) {
@@ -29,7 +22,8 @@ export function reportUtterance(orders: number, revenue: number, voices: SpeechS
   );
   const voice = selectReportVoice(voices);
   if (voice) utterance.voice = voice;
-  utterance.lang = "hi-IN";
+  // Match the voice's own language so a non-Indian fallback reads "rupees" and "earning" normally.
+  utterance.lang = voice ? voice.lang.replaceAll("_", "-") : "hi-IN";
   utterance.rate = 0.85;
   utterance.volume = 1.0;
   utterance.pitch = 1;
@@ -44,7 +38,11 @@ export function useReportSpeech() {
     if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
     cleanup.current?.();
     const synth = window.speechSynthesis;
-    synth.cancel();
+    try {
+      synth.cancel();
+    } catch {
+      // Nothing to do.
+    }
     let spoken = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const detach = () => {
@@ -55,8 +53,14 @@ export function useReportSpeech() {
       if (spoken) return;
       spoken = true;
       detach();
-      const voices = synth.getVoices();
-      synth.speak(reportUtterance(orders, revenue, voices, stock));
+      // Speech is best effort: a failing voice stays silent and the on-screen totals remain.
+      try {
+        const utterance = reportUtterance(orders, revenue, synth.getVoices(), stock);
+        utterance.onerror = () => {};
+        synth.speak(utterance);
+      } catch {
+        // Nothing to do.
+      }
     };
     const onVoicesChanged = () => {
       if (selectReportVoice(synth.getVoices())) announce();
