@@ -77,14 +77,20 @@ function App() {
     setPaymentFlash(true);
     recordSale(orderNo, total);
     if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
-    const u = new SpeechSynthesisUtterance(`Order number ${orderNo} paid. ${total} rupees received.`);
-    u.lang = "en-IN";
-    u.rate = 0.95;
-    u.volume = 1;
-    const v = speechSynthesis.getVoices().find((x) => x.lang === "en-IN");
-    if (v) u.voice = v;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    // Speech is best effort: the PAID screen already confirms the payment, so a failing voice stays silent.
+    try {
+      const u = new SpeechSynthesisUtterance(`Order number ${orderNo} paid. ${total} rupees received.`);
+      u.lang = "en-IN";
+      u.rate = 0.95;
+      u.volume = 1;
+      const v = speechSynthesis.getVoices().find((x) => x.lang === "en-IN");
+      if (v) u.voice = v;
+      u.onerror = () => {};
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch {
+      // Nothing to do.
+    }
   }
 
   function speakReport() {

@@ -30,6 +30,15 @@ export function reportUtterance(orders: number, revenue: number, voices: SpeechS
   return utterance;
 }
 
+/** Runs a speech call as best effort: a failing voice stays silent and never reaches the user. */
+function quietly<T>(call: () => T): T | undefined {
+  try {
+    return call();
+  } catch {
+    return undefined;
+  }
+}
+
 export function useReportSpeech() {
   const cleanup = useRef<(() => void) | null>(null);
   useEffect(() => () => cleanup.current?.(), []);
@@ -38,42 +47,36 @@ export function useReportSpeech() {
     if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
     cleanup.current?.();
     const synth = window.speechSynthesis;
-    try {
-      synth.cancel();
-    } catch {
-      // Nothing to do.
-    }
+    const loadedVoices = () => quietly(() => synth.getVoices()) ?? [];
+    quietly(() => synth.cancel());
     let spoken = false;
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const detach = () => {
-      synth.removeEventListener("voiceschanged", onVoicesChanged);
+      quietly(() => synth.removeEventListener("voiceschanged", onVoicesChanged));
       if (timeout !== undefined) clearTimeout(timeout);
     };
     const announce = () => {
       if (spoken) return;
       spoken = true;
       detach();
-      // Speech is best effort: a failing voice stays silent and the on-screen totals remain.
-      try {
-        const utterance = reportUtterance(orders, revenue, synth.getVoices(), stock);
+      quietly(() => {
+        const utterance = reportUtterance(orders, revenue, loadedVoices(), stock);
         utterance.onerror = () => {};
         synth.speak(utterance);
-      } catch {
-        // Nothing to do.
-      }
+      });
     };
     const onVoicesChanged = () => {
-      if (selectReportVoice(synth.getVoices())) announce();
+      if (selectReportVoice(loadedVoices())) announce();
     };
     cleanup.current = () => {
       spoken = true;
       detach();
-      synth.cancel();
+      quietly(() => synth.cancel());
     };
-    if (selectReportVoice(synth.getVoices())) {
+    if (selectReportVoice(loadedVoices())) {
       announce();
     } else {
-      synth.addEventListener("voiceschanged", onVoicesChanged);
+      quietly(() => synth.addEventListener("voiceschanged", onVoicesChanged));
       // Bound voice loading; an empty list still speaks with the browser's default voice.
       timeout = setTimeout(announce, 1000);
     }

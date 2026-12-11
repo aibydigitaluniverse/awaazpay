@@ -126,6 +126,7 @@ describe("report announcement", () => {
   it("stays silent without an alert or an error when the voice fails", () => {
     const { synth } = mockSpeech([systemHindi]);
     synth.speak.mockImplementation(() => { throw new Error("speech failed"); });
+    synth.cancel.mockImplementation(() => { throw new Error("cancel failed"); });
     const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
     const { result, unmount } = renderHook(useReportSpeech);
     expect(() => act(() => result.current(2, 95))).not.toThrow();
