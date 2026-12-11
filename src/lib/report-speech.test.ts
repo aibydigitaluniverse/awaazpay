@@ -42,22 +42,22 @@ describe("report announcement", () => {
     expect(selectReportVoice([systemHindi, indianEnglish, ukFemale, hindi])).toBe(hindi);
   });
   it("prioritizes Google Indian English ahead of other Google English", () => {
-    expect(selectReportVoice([systemHindi, ukFemale, indianEnglish])).toBe(indianEnglish);
+    expect(selectReportVoice([ukFemale, indianEnglish])).toBe(indianEnglish);
   });
-  it("prefers Google UK English Female to system voices", () => {
-    expect(selectReportVoice([systemHindi, ukFemale])).toBe(ukFemale);
+  it("prefers device Hindi to non-Indian Google voices", () => {
+    expect(selectReportVoice([systemHindi, ukFemale])).toBe(systemHindi);
   });
   it("recognizes underscore locale names and falls back to device Indian voices", () => {
     const local = voice("Natural English", "en_IN");
     expect(selectReportVoice([local])).toBe(local);
   });
-  it("uses the selected voice language", () => {
+  it("always uses exact hi-IN even with an English fallback voice", () => {
     mockSpeech();
-    expect(reportUtterance(2, 95, [ukFemale]).lang).toBe("en-GB");
+    expect(reportUtterance(2, 95, [ukFemale]).lang).toBe("hi-IN");
   });
-  it("uses rate 0.9", () => {
+  it("uses rate 0.8", () => {
     mockSpeech();
-    expect(reportUtterance(2, 95, []).rate).toBe(0.9);
+    expect(reportUtterance(2, 95, []).rate).toBe(0.8);
   });
   it("uses maximum volume 1.0", () => {
     mockSpeech();

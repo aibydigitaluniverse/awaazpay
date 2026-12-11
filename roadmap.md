@@ -1,3 +1,8 @@
+# Persistent daily Speak Report
+- [x] Set the requested Hinglish summary, exact Hindi locale and slower pace while preserving low-stock warnings.
+- [x] Restore paid-order numbering after refresh to keep the local daily sales ledger intact.
+- [x] Run focused tests and verify daily payment totals and report playback across refresh (25 tests passed; two payments across refresh retained two orders and ₹45, with exact hi-IN, rate 0.8, Google Hindi and no page errors; actual voice quality depends on device voices).
+
 # Unit-based billing
 - [x] Add per-item pricing units and weight/volume conversion.
 - [x] Add menu unit choices and editable bill quantities.

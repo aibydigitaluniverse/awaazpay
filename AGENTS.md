@@ -39,4 +39,5 @@ use the editor.
 - Derive the blocking processing indicator from transcription and interpretation states so it clears on success, failure or component unmount without a separate timer.
 - Docker builds use NITRO_PRESET=node-server and run `node .output/server/index.mjs` on HOST=0.0.0.0 PORT=3000; the default Cloudflare worker build cannot start under `vite preview` in a container.
 - Keep report voice selection and playback lifecycle in the browser-safe report-speech helper; bounded voice-loading waits and cleanup prevent missing or stale announcements.
+- Restore the last paid order number from the local sales ledger after hydration so new payments after refresh do not replace earlier daily sales.
 - Derive remaining inventory from starting stock minus closed-order lines and the current confirmed bill; replacing current lines prevents duplicate deductions on amendments or payment, and shared unit conversion preserves weight/volume accounting.

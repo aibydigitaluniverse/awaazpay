@@ -8,7 +8,7 @@ import { VoiceOrder } from "@/components/voice-order";
 import { nextOrderNumber, billAfterAdd } from "@/lib/order-session";
 import { Button } from "@/components/ui/button";
 import { UpiSettings } from "@/components/upi-settings";
-import { recordSale, todayReport } from "@/lib/sales";
+import { lastPaidOrderNumber, recordSale, todayReport } from "@/lib/sales";
 import { useReportSpeech } from "@/lib/report-speech";
 import { remainingStock, type ItemStock } from "@/lib/stock";
 import { paymentUri, UPI_STORAGE_KEY } from "@/lib/upi";
@@ -48,6 +48,7 @@ function App() {
   const announceReport = useReportSpeech();
   const [upiId, setUpiId] = useState("");
   useEffect(() => {
+    setOrderNo(lastPaidOrderNumber());
     try {
       setUpiId(localStorage.getItem(UPI_STORAGE_KEY) ?? "");
     } catch {
@@ -74,6 +75,8 @@ function App() {
   function markPaid() {
     setPaid(true);
     setPaymentFlash(true);
+    recordSale(orderNo, total);
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
     const u = new SpeechSynthesisUtterance(`Order number ${orderNo} paid. ${total} rupees received.`);
     u.lang = "en-IN";
     u.rate = 0.95;
@@ -82,7 +85,6 @@ function App() {
     if (v) u.voice = v;
     speechSynthesis.cancel();
     speechSynthesis.speak(u);
-    recordSale(orderNo, total);
   }
 
   function speakReport() {

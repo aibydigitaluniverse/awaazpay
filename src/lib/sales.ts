@@ -31,3 +31,8 @@ export function recordSale(orderNo: number, total: number) {
 }
 
 export const todayReport = () => summarize(readSales(), dayKey());
+
+/** Resume numbering after hydration so fresh orders cannot overwrite saved paid orders. */
+export const lastPaidOrderNumber = () => readSales()
+  .filter((sale) => sale.day === dayKey())
+  .reduce((last, sale) => Math.max(last, sale.orderNo), 0);
